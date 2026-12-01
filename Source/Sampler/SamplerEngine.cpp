@@ -1,7 +1,13 @@
 #include "SamplerEngine.h"
-#include "../../Core/NoctraProcessor.h"
+#include "Core/NoctraProcessor.h"
 
 SamplerEngine::SamplerEngine() = default;
+
+void SamplerEngine::releaseResources() noexcept
+{
+    for (auto& p : players_)
+        p.noteOff();
+}
 
 void SamplerEngine::prepare(double sampleRate, int /*blockSize*/, NoctraProcessor* proc) noexcept
 {

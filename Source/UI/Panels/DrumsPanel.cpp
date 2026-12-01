@@ -1,6 +1,6 @@
 #include "DrumsPanel.h"
 #include "../../LookAndFeel/NoctraLookAndFeel.h"
-#include "../../../Core/NoctraProcessor.h"
+#include "Core/NoctraProcessor.h"
 
 DrumsPanel::DrumsPanel(NoctraProcessor& proc)
     : NoctraPanel(proc, "Drums")

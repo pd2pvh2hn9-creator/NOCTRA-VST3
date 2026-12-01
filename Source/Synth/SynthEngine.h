@@ -20,6 +20,7 @@ public:
 
     void prepare(double sampleRate, int blockSize, NoctraProcessor* proc) noexcept;
     void process(juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi) noexcept;
+    void releaseResources() noexcept;
 
     // Called from MidiEngine
     void noteOn (int channel, int midiNote, int velocity, int sampleOffset) noexcept;

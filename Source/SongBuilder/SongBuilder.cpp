@@ -1,6 +1,6 @@
 #include "SongBuilder.h"
-#include "../../Core/NoctraProcessor.h"
-#include "../../Core/EventBus.h"
+#include "Core/NoctraProcessor.h"
+#include "Core/EventBus.h"
 
 void SongBuilder::prepare(double sampleRate) noexcept
 {

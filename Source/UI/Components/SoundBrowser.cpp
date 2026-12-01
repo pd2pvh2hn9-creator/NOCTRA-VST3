@@ -1,5 +1,5 @@
 #include "SoundBrowser.h"
-#include "../../Core/NoctraProcessor.h"
+#include "Core/NoctraProcessor.h"
 #include "../LookAndFeel/NoctraLookAndFeel.h"
 
 SoundBrowser::SoundBrowser(NoctraProcessor& processor)

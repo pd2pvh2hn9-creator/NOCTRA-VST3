@@ -2,6 +2,15 @@
 
 static const juce::StringArray kAudioExtensions { ".wav", ".aif", ".aiff", ".flac", ".ogg", ".mp3" };
 
+// juce::String has no containsAny(keyword list) — search for each word manually
+static bool containsWord(const juce::String& str, const juce::String& keywords)
+{
+    auto tokens = juce::StringArray::fromTokens(keywords, " ", "");
+    for (const auto& t : tokens)
+        if (str.contains(t)) return true;
+    return false;
+}
+
 bool LibraryScanner::isSupportedAudio(const juce::File& f)
 {
     const auto ext = f.getFileExtension().toLowerCase();
@@ -14,16 +23,16 @@ juce::String LibraryScanner::detectCategory(const juce::File& f)
     juce::String context = f.getParentDirectory().getFileName().toLowerCase()
                            + " " + f.getFileNameWithoutExtension().toLowerCase();
 
-    if (context.containsAny("kick bd bass drum kik"))             return "Kicks";
-    if (context.containsAny("snare sn rim clap"))                 return "Snares";
-    if (context.containsAny("hat hh hihat hi-hat cymbal"))        return "Hi-Hats";
-    if (context.containsAny("perc percussion conga bongo shaker")) return "Percussion";
-    if (context.containsAny("808 sub bass"))                      return "808 & Bass";
-    if (context.containsAny("loop drum break"))                   return "Loops";
-    if (context.containsAny("vox vocal choir voice"))             return "Vocals";
-    if (context.containsAny("fx effect sweep rise"))              return "FX";
-    if (context.containsAny("synth lead pad arp"))                return "Synths";
-    if (context.containsAny("chord chords keys piano"))           return "Keys";
+    if (containsWord(context, "kick bd bass drum kik"))              return "Kicks";
+    if (containsWord(context, "snare sn rim clap"))                  return "Snares";
+    if (containsWord(context, "hat hh hihat hi-hat cymbal"))         return "Hi-Hats";
+    if (containsWord(context, "perc percussion conga bongo shaker")) return "Percussion";
+    if (containsWord(context, "808 sub bass"))                       return "808 & Bass";
+    if (containsWord(context, "loop drum break"))                    return "Loops";
+    if (containsWord(context, "vox vocal choir voice"))              return "Vocals";
+    if (containsWord(context, "fx effect sweep rise"))               return "FX";
+    if (containsWord(context, "synth lead pad arp"))                 return "Synths";
+    if (containsWord(context, "chord chords keys piano"))            return "Keys";
     return "Other";
 }
 

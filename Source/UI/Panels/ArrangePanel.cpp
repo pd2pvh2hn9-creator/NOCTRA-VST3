@@ -1,6 +1,6 @@
 #include "ArrangePanel.h"
 #include "../../LookAndFeel/NoctraLookAndFeel.h"
-#include "../../../Core/NoctraProcessor.h"
+#include "Core/NoctraProcessor.h"
 
 ArrangePanel::ArrangePanel(NoctraProcessor& proc)
     : NoctraPanel(proc, "Arrange")

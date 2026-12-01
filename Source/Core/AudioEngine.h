@@ -11,7 +11,6 @@ class NoctraProcessor;
 
 // ─── AudioEngine ─────────────────────────────────────────────────────────────
 // Owns all DSP sub-engines. Called exclusively from the audio thread.
-// The UI reads atomic meters via the public accessors.
 
 class AudioEngine
 {
@@ -23,6 +22,16 @@ public:
     void prepare(double sampleRate, int maxBlockSize);
     void process(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi);
     void releaseResources();
+
+    // ── Transport state (call from processBlock before process()) ─────────
+    void setTransportState(double bpm, bool isPlaying) noexcept
+    {
+        bpm_       = bpm;
+        isPlaying_ = isPlaying;
+    }
+
+    double getBpm()       const noexcept { return bpm_;       }
+    bool   getIsPlaying() const noexcept { return isPlaying_; }
 
     // ── Sub-engine accessors ──────────────────────────────────────────────
     SynthEngine&   getSynthEngine()   { return *synthEngine_;   }
@@ -50,6 +59,10 @@ private:
 
     double sampleRate_{ 44100.0 };
     int    blockSize_ { 512 };
+
+    // Transport state — updated each block by NoctraProcessor
+    double bpm_       { 120.0 };
+    bool   isPlaying_ { false };
 
     std::atomic<float> masterPeakL_{ 0.0f };
     std::atomic<float> masterPeakR_{ 0.0f };

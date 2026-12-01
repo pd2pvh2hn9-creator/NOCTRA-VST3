@@ -1,6 +1,6 @@
 #include "PresetManager.h"
-#include "../../Core/NoctraProcessor.h"
-#include "../../Core/StateManager.h"
+#include "Core/NoctraProcessor.h"
+#include "Core/StateManager.h"
 
 juce::File PresetManager::getUserPresetsFolder()
 {

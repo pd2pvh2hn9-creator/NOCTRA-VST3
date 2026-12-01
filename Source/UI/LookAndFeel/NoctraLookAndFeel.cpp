@@ -113,7 +113,7 @@ NoctraLookAndFeel::NoctraLookAndFeel()
 // ─── Fonts ────────────────────────────────────────────────────────────────────
 juce::Font NoctraLookAndFeel::getDefaultFont(float height)
 {
-    return juce::Font(juce::FontOptions().withHeight(height));
+    return juce::Font(height);
 }
 
 juce::Font NoctraLookAndFeel::getLabelFont()   { return getDefaultFont(12.0f); }

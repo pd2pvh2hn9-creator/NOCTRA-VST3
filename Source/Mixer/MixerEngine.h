@@ -19,6 +19,7 @@ public:
     ~MixerEngine() = default;
 
     void prepare(double sampleRate, int blockSize) noexcept;
+    void releaseResources() noexcept;
 
     /**
      * Mix all source channels into 'output'.
@@ -27,6 +28,12 @@ public:
     void process(std::array<juce::AudioBuffer<float>, kNumChannels>& sources,
                  juce::AudioBuffer<float>& output,
                  NoctraProcessor* proc) noexcept;
+
+    /**
+     * Apply master bus processing to an already-mixed stereo buffer.
+     * Used by AudioEngine when sources are pre-mixed before the mixer.
+     */
+    void processMaster(juce::AudioBuffer<float>& mixedOutput) noexcept;
 
     MixerChannel& getChannel(int idx)   { return channels_[idx]; }
     MasterBus&    getMasterBus()         { return master_;        }

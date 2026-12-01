@@ -1,6 +1,6 @@
 #include "TransportBar.h"
-#include "../../Core/NoctraProcessor.h"
-#include "../../Core/AudioEngine.h"
+#include "Core/NoctraProcessor.h"
+#include "Core/AudioEngine.h"
 #include "../LookAndFeel/NoctraLookAndFeel.h"
 
 TransportBar::TransportBar(NoctraProcessor& processor)

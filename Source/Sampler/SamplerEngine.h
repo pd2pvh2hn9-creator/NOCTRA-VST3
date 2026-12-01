@@ -21,6 +21,7 @@ public:
 
     void prepare(double sampleRate, int blockSize, NoctraProcessor* proc) noexcept;
     void process(juce::AudioBuffer<float>& buffer) noexcept;
+    void releaseResources() noexcept;
 
     void noteOn (int midiNote, int velocity) noexcept;
     void noteOff(int midiNote)               noexcept;

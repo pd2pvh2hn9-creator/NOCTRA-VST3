@@ -1,5 +1,5 @@
 #include "DrumEngine.h"
-#include "../../Core/NoctraProcessor.h"
+#include "Core/NoctraProcessor.h"
 
 DrumEngine::DrumEngine() = default;
 
@@ -33,4 +33,14 @@ void DrumEngine::noteOn(int midiNote, int velocity) noexcept
 void DrumEngine::noteOff(int midiNote) noexcept
 {
     sampler_.noteOff(midiNote);
+}
+
+void DrumEngine::allNotesOff() noexcept
+{
+    sampler_.releaseResources();
+}
+
+void DrumEngine::releaseResources() noexcept
+{
+    sampler_.releaseResources();
 }

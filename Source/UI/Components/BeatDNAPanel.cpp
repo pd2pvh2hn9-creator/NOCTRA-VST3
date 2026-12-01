@@ -1,6 +1,6 @@
 #include "BeatDNAPanel.h"
-#include "../../Core/NoctraProcessor.h"
-#include "../../Core/ParameterIDs.h"
+#include "Core/NoctraProcessor.h"
+#include "Core/ParameterIDs.h"
 #include "../LookAndFeel/NoctraLookAndFeel.h"
 
 BeatDNAPanel::BeatDNAPanel(NoctraProcessor& processor)

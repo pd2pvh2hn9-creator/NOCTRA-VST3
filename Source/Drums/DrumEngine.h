@@ -18,10 +18,12 @@ public:
 
     void prepare(double sampleRate, int blockSize, NoctraProcessor* proc) noexcept;
     void process(juce::AudioBuffer<float>& buffer, double bpm, bool isPlaying) noexcept;
+    void releaseResources() noexcept;
 
     // Direct MIDI trigger (from channel 10)
     void noteOn (int midiNote, int velocity) noexcept;
     void noteOff(int midiNote)               noexcept;
+    void allNotesOff()                       noexcept;
 
     StepSequencer& getSequencer() noexcept { return sequencer_; }
     SamplerEngine& getSampler()   noexcept { return sampler_;   }

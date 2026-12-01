@@ -1,5 +1,10 @@
 #include "SynthEngine.h"
-#include "../../Core/NoctraProcessor.h"
+#include "Core/NoctraProcessor.h"
+
+void SynthEngine::releaseResources() noexcept
+{
+    allNotesOff();
+}
 
 void SynthEngine::prepare(double sampleRate, int blockSize, NoctraProcessor* proc) noexcept
 {

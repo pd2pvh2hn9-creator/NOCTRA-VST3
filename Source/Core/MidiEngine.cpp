@@ -39,31 +39,26 @@ void MidiEngine::handleNoteOn(int ch, int note, int velocity, int sampleOffset)
 {
     if (ch == 10) // drums (GM standard)
     {
-        audioEngine_.getDrumEngine().noteOn(note, velocity, sampleOffset);
+        audioEngine_.getDrumEngine().noteOn(note, velocity);
     }
     else
     {
-        float hz = midiNoteToHz(note, pitchBendSemitones_.load());
-        audioEngine_.getSynthEngine().noteOn(note, velocity, hz, sampleOffset);
+        audioEngine_.getSynthEngine().noteOn(ch, note, velocity, sampleOffset);
     }
 }
 
 void MidiEngine::handleNoteOff(int ch, int note, int sampleOffset)
 {
     if (ch == 10)
-        audioEngine_.getDrumEngine().noteOff(note, sampleOffset);
+        audioEngine_.getDrumEngine().noteOff(note);
     else
-        audioEngine_.getSynthEngine().noteOff(note, sampleOffset);
+        audioEngine_.getSynthEngine().noteOff(ch, note, 64, sampleOffset);
 }
 
 void MidiEngine::handleCC(int /*ch*/, int cc, int value)
 {
     if (cc == 1) // mod wheel
         modWheel_.store(value / 127.0f);
-    else if (cc == 7) // volume
-        { /* route to mixer */ }
-    else if (cc == 10) // pan
-        { /* route to mixer */ }
     else if (cc == 123 || cc == 120) // all notes off / all sound off
     {
         audioEngine_.getSynthEngine().allNotesOff();
@@ -73,8 +68,8 @@ void MidiEngine::handleCC(int /*ch*/, int cc, int value)
 
 void MidiEngine::handlePitchBend(int /*ch*/, int lsb, int msb)
 {
-    int raw = (msb << 7) | lsb;          // 0–16383, 8192 = centre
-    float norm = (raw - 8192) / 8192.0f; // -1 .. +1
+    int raw = (msb << 7) | lsb;
+    float norm = (raw - 8192) / 8192.0f;
     pitchBendSemitones_.store(norm * pitchBendRange_);
 }
 

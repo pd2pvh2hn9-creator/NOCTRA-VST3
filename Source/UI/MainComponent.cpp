@@ -1,5 +1,5 @@
 #include "MainComponent.h"
-#include "../Core/NoctraProcessor.h"
+#include "Core/NoctraProcessor.h"
 #include "LookAndFeel/NoctraLookAndFeel.h"
 #include "Panels/HomePanel.h"
 #include "Panels/SynthPanel.h"

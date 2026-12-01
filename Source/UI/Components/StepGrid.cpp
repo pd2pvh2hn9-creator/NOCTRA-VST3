@@ -1,5 +1,5 @@
 #include "StepGrid.h"
-#include "../../../Core/NoctraProcessor.h"
+#include "Core/NoctraProcessor.h"
 #include "../LookAndFeel/NoctraLookAndFeel.h"
 
 const char* StepGrid::kTrackNames[] = {

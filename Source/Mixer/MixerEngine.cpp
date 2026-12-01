@@ -1,6 +1,6 @@
 #include "MixerEngine.h"
-#include "../../Core/NoctraProcessor.h"
-#include "../../Core/ParameterIDs.h"
+#include "Core/NoctraProcessor.h"
+#include "Core/ParameterIDs.h"
 
 MixerEngine::MixerEngine()
 {
@@ -62,6 +62,16 @@ void MixerEngine::process(std::array<juce::AudioBuffer<float>, kNumChannels>& so
 
     // Final master bus processing
     master_.process(output);
+}
+
+void MixerEngine::processMaster(juce::AudioBuffer<float>& mixedOutput) noexcept
+{
+    master_.process(mixedOutput);
+}
+
+void MixerEngine::releaseResources() noexcept
+{
+    // Nothing to release on the mixer side
 }
 
 bool MixerEngine::anySoloed() const noexcept

@@ -23,15 +23,11 @@ void AudioEngine::prepare(double sampleRate, int maxBlockSize)
     sampleRate_ = sampleRate;
     blockSize_  = maxBlockSize;
 
-    juce::dsp::ProcessSpec spec{ sampleRate,
-                                 static_cast<juce::uint32>(maxBlockSize),
-                                 2u };
-
-    synthEngine_  ->prepare(spec);
-    samplerEngine_->prepare(spec);
-    drumEngine_   ->prepare(spec);
-    mixerEngine_  ->prepare(spec);
-    fxChain_      ->prepare(spec);
+    synthEngine_  ->prepare(sampleRate, maxBlockSize, &owner_);
+    samplerEngine_->prepare(sampleRate, maxBlockSize, &owner_);
+    drumEngine_   ->prepare(sampleRate, maxBlockSize, &owner_);
+    mixerEngine_  ->prepare(sampleRate, maxBlockSize);
+    fxChain_      ->prepare(sampleRate, maxBlockSize);
 
     synthBuf_  .setSize(2, maxBlockSize, false, true, true);
     samplerBuf_.setSize(2, maxBlockSize, false, true, true);
@@ -39,7 +35,7 @@ void AudioEngine::prepare(double sampleRate, int maxBlockSize)
 }
 
 void AudioEngine::process(juce::AudioBuffer<float>& outputBuffer,
-                          juce::MidiBuffer&         /*midi*/)
+                          juce::MidiBuffer&         midi)
 {
     const int numSamples = outputBuffer.getNumSamples();
     outputBuffer.clear();
@@ -47,7 +43,7 @@ void AudioEngine::process(juce::AudioBuffer<float>& outputBuffer,
     // ── Synth ─────────────────────────────────────────────────────────────
     synthBuf_.setSize(2, numSamples, false, false, true);
     synthBuf_.clear();
-    synthEngine_->process(synthBuf_);
+    synthEngine_->process(synthBuf_, midi);
 
     // ── Sampler ───────────────────────────────────────────────────────────
     samplerBuf_.setSize(2, numSamples, false, false, true);
@@ -57,7 +53,7 @@ void AudioEngine::process(juce::AudioBuffer<float>& outputBuffer,
     // ── Drums ─────────────────────────────────────────────────────────────
     drumBuf_.setSize(2, numSamples, false, false, true);
     drumBuf_.clear();
-    drumEngine_->process(drumBuf_);
+    drumEngine_->process(drumBuf_, bpm_, isPlaying_);
 
     // ── Sum into output ───────────────────────────────────────────────────
     for (int ch = 0; ch < 2; ++ch)
@@ -68,12 +64,12 @@ void AudioEngine::process(juce::AudioBuffer<float>& outputBuffer,
     }
 
     // ── Master FX (global reverb / delay) ─────────────────────────────────
-    fxChain_->process(outputBuffer);
+    fxChain_->process(outputBuffer, &owner_);
 
-    // ── Mixer (level / pan / channel strips) ──────────────────────────────
+    // ── Mixer master bus ──────────────────────────────────────────────────
     mixerEngine_->processMaster(outputBuffer);
 
-    // ── Metering ─────────────────────────────────────────────────────────
+    // ── Metering ──────────────────────────────────────────────────────────
     masterPeakL_.store(outputBuffer.getMagnitude(0, 0, numSamples));
     masterPeakR_.store(outputBuffer.getMagnitude(1, 0, numSamples));
 }

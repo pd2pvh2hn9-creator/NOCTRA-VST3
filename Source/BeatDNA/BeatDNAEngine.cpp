@@ -1,6 +1,6 @@
 #include "BeatDNAEngine.h"
-#include "../../Core/NoctraProcessor.h"
-#include "../../Core/ParameterIDs.h"
+#include "Core/NoctraProcessor.h"
+#include "Core/ParameterIDs.h"
 
 BeatDNAEngine::DNA BeatDNAEngine::readDNA(NoctraProcessor* proc) const noexcept
 {

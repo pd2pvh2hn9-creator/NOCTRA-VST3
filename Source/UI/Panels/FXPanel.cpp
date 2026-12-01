@@ -1,7 +1,7 @@
 #include "FXPanel.h"
 #include "../../LookAndFeel/NoctraLookAndFeel.h"
-#include "../../../Core/NoctraProcessor.h"
-#include "../../../Core/ParameterIDs.h"
+#include "Core/NoctraProcessor.h"
+#include "Core/ParameterIDs.h"
 
 FXPanel::FXPanel(NoctraProcessor& proc)
     : NoctraPanel(proc, "FX")

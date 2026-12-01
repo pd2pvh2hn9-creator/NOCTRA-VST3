@@ -1,6 +1,6 @@
 #include "FXChain.h"
-#include "../../Core/NoctraProcessor.h"
-#include "../../Core/ParameterIDs.h"
+#include "Core/NoctraProcessor.h"
+#include "Core/ParameterIDs.h"
 
 void FXChain::prepare(double sampleRate, int blockSize) noexcept
 {
@@ -14,6 +14,11 @@ void FXChain::reset() noexcept
     reverb_.reset();
     delay_ .reset();
     chorus_.reset();
+}
+
+void FXChain::releaseResources() noexcept
+{
+    reset();
 }
 
 void FXChain::process(juce::AudioBuffer<float>& buffer, NoctraProcessor* proc) noexcept

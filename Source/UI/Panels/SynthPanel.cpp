@@ -1,7 +1,7 @@
 #include "SynthPanel.h"
 #include "../../LookAndFeel/NoctraLookAndFeel.h"
-#include "../../../Core/NoctraProcessor.h"
-#include "../../../Core/ParameterIDs.h"
+#include "Core/NoctraProcessor.h"
+#include "Core/ParameterIDs.h"
 
 SynthPanel::SynthPanel(NoctraProcessor& proc)
     : NoctraPanel(proc, "Instrument")

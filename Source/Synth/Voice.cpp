@@ -1,6 +1,6 @@
 #include "Voice.h"
-#include "../../Core/NoctraProcessor.h"
-#include "../../Core/ParameterIDs.h"
+#include "Core/NoctraProcessor.h"
+#include "Core/ParameterIDs.h"
 
 Voice::Voice()
 {

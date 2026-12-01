@@ -1,6 +1,6 @@
 #include "TopBar.h"
-#include "../../Core/NoctraProcessor.h"
-#include "../../Core/StateManager.h"
+#include "Core/NoctraProcessor.h"
+#include "Core/StateManager.h"
 #include "../LookAndFeel/NoctraLookAndFeel.h"
 
 TopBar::TopBar(NoctraProcessor& processor)

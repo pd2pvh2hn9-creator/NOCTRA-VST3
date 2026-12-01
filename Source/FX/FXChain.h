@@ -18,7 +18,8 @@ public:
 
     void prepare(double sampleRate, int blockSize) noexcept;
     void process(juce::AudioBuffer<float>& buffer, NoctraProcessor* proc) noexcept;
-    void reset()   noexcept;
+    void reset()            noexcept;
+    void releaseResources() noexcept;
 
     ReverbFX& getReverb() noexcept { return reverb_; }
     DelayFX&  getDelay()  noexcept { return delay_;  }
