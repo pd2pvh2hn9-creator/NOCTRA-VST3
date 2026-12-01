@@ -37,6 +37,9 @@ juce_add_plugin(NOCTRA
     # Disabled in CI — no system VST3 folder available on runners
     COPY_PLUGIN_AFTER_BUILD     FALSE
 
+    # Generate JuceHeader.h so source files can #include "JuceHeader.h"
+    JUCE_GENERATE_JUCE_HEADER   ON
+
     VST3_CATEGORIES             "Instrument" "Synth"
     AU_MAIN_TYPE                "kAudioUnitType_MusicDevice"
 )
