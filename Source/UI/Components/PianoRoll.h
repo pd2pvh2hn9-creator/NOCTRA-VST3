@@ -39,6 +39,9 @@ public:
 
     const std::vector<NoteEvent>& getNotes() const noexcept { return notes_; }
 
+    /** Called on the message thread whenever the user finishes editing (mouse-up). */
+    std::function<void()> onChange;
+
 private:
     void drawKeyboard(juce::Graphics& g, juce::Rectangle<int> area);
     void drawGrid    (juce::Graphics& g, juce::Rectangle<int> area);

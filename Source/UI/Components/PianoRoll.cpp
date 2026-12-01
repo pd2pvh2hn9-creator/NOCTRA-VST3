@@ -171,6 +171,10 @@ void PianoRoll::mouseUp(const juce::MouseEvent&)
 {
     dragPitch_   = -1;
     dragNoteIdx_ = -1;
+
+    // Notify owner that the note list has changed (after right-click delete or draw)
+    if (onChange)
+        onChange();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

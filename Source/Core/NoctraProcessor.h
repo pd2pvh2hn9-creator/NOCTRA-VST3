@@ -1,5 +1,7 @@
 #pragma once
 #include <JuceHeader.h>
+#include <set>
+#include <vector>
 #include "AudioEngine.h"
 #include "MidiEngine.h"
 #include "StateManager.h"
@@ -9,6 +11,16 @@
 #include "../Library/SoundLibrary.h"
 #include "../Library/PresetManager.h"
 #include "../BeatDNA/BeatDNAEngine.h"
+
+// ─── Shared note type (UI ↔ audio bridge) ────────────────────────────────────
+// Mirrors PianoRoll::NoteEvent but lives in Core to avoid UI→Core include deps.
+struct PianoNote
+{
+    int    pitch       { 60  };
+    double startBeat   {  0.0 };
+    double lengthBeats {  0.25 };
+    int    velocity    { 100 };
+};
 
 // ─── NoctraProcessor ─────────────────────────────────────────────────────────
 // The root VST3 AudioProcessor. Everything else is owned here or reachable here.
@@ -75,6 +87,21 @@ public:
     juce::String getCurrentKey()    const { return currentKey_; }
     void         setCurrentKey(const juce::String& k) { currentKey_ = k; }
 
+    // ── PianoRoll ↔ SynthEngine bridge ───────────────────────────────────
+    /** Call from message thread whenever PianoRoll notes change. */
+    void setPianoRollNotes(std::vector<PianoNote> notes)
+    {
+        juce::ScopedLock sl(pianoRollLock_);
+        pianoRollNotes_ = std::move(notes);
+    }
+
+    /** Called from audio thread (brief lock). */
+    std::vector<PianoNote> getPianoRollNotesCopy() const
+    {
+        juce::ScopedLock sl(pianoRollLock_);
+        return pianoRollNotes_;
+    }
+
     bool  isPlaying()   const { return playing_.load(); }
 
 private:
@@ -83,6 +110,11 @@ private:
         createParameterLayout();
 
     void parameterChanged(const juce::String& id, float value) override;
+
+    // ── PianoRoll scheduling (audio thread) ───────────────────────────────
+    void schedulePianoRollNotes(juce::MidiBuffer& midi,
+                                double ppqNow, double bpm,
+                                bool isPlaying, int numSamples);
 
     // ── Members ───────────────────────────────────────────────────────────
     juce::AudioProcessorValueTreeState apvts_;
@@ -100,6 +132,12 @@ private:
     std::atomic<double> positionSeconds_{ 0.0   };
     juce::String        currentKey_     { "F Minor" };
     std::atomic<bool>   playing_        { false };
+
+    // ── PianoRoll note scheduling (audio + message thread bridge) ─────────
+    mutable juce::CriticalSection  pianoRollLock_;
+    std::vector<PianoNote>         pianoRollNotes_;    // updated on message thread
+    double                         lastPpqPosition_ { -1.0 };  // audio thread only
+    std::set<int>                  activePianoNotes_;           // audio thread only
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NoctraProcessor)
 };

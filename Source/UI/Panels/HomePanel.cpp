@@ -1,6 +1,7 @@
 #include "HomePanel.h"
 #include "Core/NoctraProcessor.h"
 #include "Core/AudioEngine.h"
+#include "Core/ParameterIDs.h"
 #include "Drums/DrumEngine.h"
 #include "UI/LookAndFeel/NoctraLookAndFeel.h"
 
@@ -72,6 +73,49 @@ HomePanel::HomePanel(NoctraProcessor& proc)
     styleBtn(generateBtn_, C::accent);
     styleBtn(mutateBtn_,   C::backgroundLight);
     styleBtn(randomBtn_,   C::backgroundLight);
+
+    // ── PianoRoll: embed as live component and wire to SynthEngine ────────
+    addAndMakeVisible(pianoRoll_);
+
+    // When the user finishes drawing/erasing notes, push the new list to the
+    // audio engine so it schedules noteOn/noteOff during playback.
+    pianoRoll_.onChange = [this]()
+    {
+        const auto& rawNotes = pianoRoll_.getNotes();
+        std::vector<PianoNote> notes;
+        notes.reserve(rawNotes.size());
+        for (const auto& n : rawNotes)
+            notes.push_back({ n.pitch, n.startBeat, n.lengthBeats, n.velocity });
+        processor_.setPianoRollNotes(std::move(notes));
+    };
+
+    // ── Generate button: build a beat from the current DNA parameters ─────
+    generateBtn_.onClick = [this]() { generateBeatFromDNA(); };
+
+    // ── Mutate: flip a random 15 % of active steps ────────────────────────
+    mutateBtn_.onClick = [this]()
+    {
+        juce::Random rng;
+        for (int t = 0; t < kNumTracks; ++t)
+            for (int s = 0; s < kNumSteps; ++s)
+                if (rng.nextFloat() < 0.15f)
+                    padState_[t][s] = !padState_[t][s];
+        syncPatternToSequencer();
+        repaint();
+    };
+
+    // ── Random: fully random sparse pattern ───────────────────────────────
+    randomBtn_.onClick = [this]()
+    {
+        juce::Random rng;
+        static const float kDensity[kNumTracks] = { 0.35f, 0.20f, 0.20f,
+                                                     0.50f, 0.15f, 0.15f };
+        for (int t = 0; t < kNumTracks; ++t)
+            for (int s = 0; s < kNumSteps; ++s)
+                padState_[t][s] = (rng.nextFloat() < kDensity[t]);
+        syncPatternToSequencer();
+        repaint();
+    };
 }
 
 HomePanel::~HomePanel() = default;
@@ -147,6 +191,9 @@ void HomePanel::resized()
     mutateBtn_  .setBounds(gx,          gBtnY0 + gBtnH + 10, (gw - 4) / 2, gBtnH);
     randomBtn_  .setBounds(gx + (gw - 4) / 2 + 4,
                             gBtnY0 + gBtnH + 10, (gw - 4) / 2, gBtnH);
+
+    // ── PianoRoll: fills the melody card area (title row reserved: 32px) ─
+    pianoRoll_.setBounds(melodyRect_.withTrimmedTop(32));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -811,4 +858,92 @@ void HomePanel::syncPatternToSequencer()
     for (int t = 0; t < kNumTracks; ++t)
         for (int s = 0; s < kNumSteps; ++s)
             seq.getTrack(t).setStep(s, padState_[t][s]);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  generateBeatFromDNA
+//  Reads Beat DNA parameters and generates a rhythmic pattern tuned to the
+//  current mood. All randomness is seeded from the DNA values so repeated
+//  presses with the same DNA produce the same beat (deterministic).
+//
+//  Track layout (matches default kDefault order):
+//    0=Kick  1=Snare  2=Clap  3=Hihat  4=Open Hat  5=Percussion
+// ─────────────────────────────────────────────────────────────────────────────
+void HomePanel::generateBeatFromDNA()
+{
+    using namespace ParamID;
+    auto& apvts = processor_.getAPVTS();
+
+    auto get = [&](const char* id) -> float {
+        auto* p = apvts.getRawParameterValue(id);
+        return p ? p->load() : 0.5f;
+    };
+
+    const float complexity = get(DnaComplexity);
+    const float energy     = get(DnaEnergy);
+    const float groove     = get(DnaGroove);
+
+    // Seed from quantised DNA so small knob moves don't totally change beat
+    const uint32_t seed = (uint32_t)(complexity * 100)
+                        | ((uint32_t)(energy    * 100) << 8)
+                        | ((uint32_t)(groove    * 100) << 16);
+    juce::Random rng((int64_t)seed);
+
+    // Clear pattern
+    for (int t = 0; t < kNumTracks; ++t)
+        for (int s = 0; s < kNumSteps; ++s)
+            padState_[t][s] = false;
+
+    // ── Kick (track 0) ───────────────────────────────────────────────────
+    // Always on beat 1 (step 0); beat 3 (step 8) if energy > 0.3
+    padState_[0][0] = true;
+    if (energy > 0.3f)  padState_[0][8]  = true;
+    if (energy > 0.6f)  padState_[0][14] = true;  // anticipated end-of-bar
+    // complexity adds ghost kicks
+    if (complexity > 0.4f && rng.nextFloat() < complexity)
+        padState_[0][4]  = true;  // step 5 (beat 2)
+    if (complexity > 0.6f && rng.nextFloat() < complexity)
+        padState_[0][12] = true;
+
+    // ── Snare (track 1) ──────────────────────────────────────────────────
+    padState_[1][4]  = true;   // beat 2
+    padState_[1][12] = true;   // beat 4
+    if (complexity > 0.5f && rng.nextFloat() < complexity * 0.5f)
+        padState_[1][6] = true;  // ghost snare step 7
+
+    // ── Clap (track 2) ───────────────────────────────────────────────────
+    if (energy > 0.4f)  padState_[2][4]  = true;
+    if (energy > 0.4f)  padState_[2][12] = true;
+    if (complexity > 0.7f && rng.nextFloat() < 0.6f)
+        padState_[2][10] = true;
+
+    // ── Hihat (track 3) ──────────────────────────────────────────────────
+    // 8th notes baseline; complexity adds 16ths
+    for (int s = 0; s < 16; s += 2)
+        padState_[3][s] = true;
+    if (complexity > 0.3f)
+    {
+        // Fill in 16ths probabilistically
+        for (int s = 1; s < 16; s += 2)
+            if (rng.nextFloat() < complexity * 0.7f)
+                padState_[3][s] = true;
+    }
+    // Open hat drops on off-beats (remove some closed hats)
+    if (groove > 0.4f && energy > 0.3f)
+        padState_[3][2]  = false;  // leave gap for open hat
+
+    // ── Open Hat (track 4) ───────────────────────────────────────────────
+    if (groove > 0.3f)  padState_[4][2]  = true;   // step 3 (off-beat)
+    if (groove > 0.5f)  padState_[4][10] = true;
+    if (complexity > 0.6f && rng.nextFloat() < 0.5f)
+        padState_[4][6] = true;
+
+    // ── Percussion / shaker (track 5) ────────────────────────────────────
+    for (int s = 0; s < 16; ++s)
+        if (rng.nextFloat() < complexity * 0.4f)
+            padState_[5][s] = true;
+
+    // Push to audio engine
+    syncPatternToSequencer();
+    repaint(drumTracksRect_.expanded(0, 4));
 }
