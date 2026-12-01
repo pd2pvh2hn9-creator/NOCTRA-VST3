@@ -7,8 +7,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # MSVC runtime: use dynamic CRT (/MD) for both JUCE and plugin code.
 # Must be set before FetchContent so JUCE targets inherit the same setting.
+# Using plain "MultiThreadedDLL" (not a generator expression) to avoid
+# failures during CMake's compiler ABI try_compile checks inside JUCE.
 if(MSVC)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL$<$<CONFIG:Debug>:Debug>")
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
 endif()
 
 # ─── JUCE via FetchContent ────────────────────────────────────────────────────
