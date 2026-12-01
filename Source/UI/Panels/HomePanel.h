@@ -49,6 +49,9 @@ private:
     // Pad rectangles [track][step] in component coords
     juce::Rectangle<int> padRects_[kNumTracks][kNumSteps];
 
+    // ── Sequencer sync ───────────────────────────────────────────────────
+    void syncPatternToSequencer();
+
     // ── Painting helpers ─────────────────────────────────────────────────
     void paintTabBar(juce::Graphics& g);
     void paintBeatDNA(juce::Graphics& g);

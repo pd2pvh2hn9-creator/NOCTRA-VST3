@@ -1,4 +1,7 @@
 #include "HomePanel.h"
+#include "Core/NoctraProcessor.h"
+#include "Core/AudioEngine.h"
+#include "Drums/DrumEngine.h"
 #include "UI/LookAndFeel/NoctraLookAndFeel.h"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -53,6 +56,9 @@ HomePanel::HomePanel(NoctraProcessor& proc)
     for (int t = 0; t < kNumTracks; ++t)
         for (int s = 0; s < kNumSteps; ++s)
             padState_[t][s] = kDefault[t][s];
+
+    // ERROR 3 FIX: push initial pattern into the audio-engine StepSequencer
+    syncPatternToSequencer();
 
     // Generator buttons
     auto styleBtn = [&](juce::TextButton& b, juce::Colour bg)
@@ -778,6 +784,9 @@ void HomePanel::mouseDown(const juce::MouseEvent& e)
             if (padRects_[t][s].contains(pt))
             {
                 padState_[t][s] = !padState_[t][s];
+                // ERROR 3 FIX: mirror the toggle into the audio-engine StepSequencer
+                processor_.getAudioEngine().getDrumEngine()
+                    .getSequencer().getTrack(t).setStep(s, padState_[t][s]);
                 repaint(drumTracksRect_.expanded(0, 4));
                 return;
             }
@@ -788,4 +797,18 @@ void HomePanel::mouseDown(const juce::MouseEvent& e)
 void HomePanel::onShow()
 {
     repaint();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  syncPatternToSequencer  — ERROR 3 FIX
+//  Copies the full padState_ grid into DrumEngine's StepSequencer so the
+//  audio thread plays exactly what the UI shows.
+//  HomePanel has 6 tracks; StepSequencer has 8. We sync only the 6 we own.
+// ─────────────────────────────────────────────────────────────────────────────
+void HomePanel::syncPatternToSequencer()
+{
+    auto& seq = processor_.getAudioEngine().getDrumEngine().getSequencer();
+    for (int t = 0; t < kNumTracks; ++t)
+        for (int s = 0; s < kNumSteps; ++s)
+            seq.getTrack(t).setStep(s, padState_[t][s]);
 }
