@@ -51,7 +51,7 @@ void FXPanel::setupLabel(juce::Label& l, const juce::String& text)
     l.setText(text, juce::dontSendNotification);
     l.setFont(juce::Font(12.f, juce::Font::bold));
     l.setColour(juce::Label::textColourId,
-                NoctraLookAndFeel::getInstance().getAccentColour());
+                NoctraLookAndFeel::Colours::accent);
     l.setJustificationType(juce::Justification::centred);
 }
 
@@ -59,7 +59,7 @@ void FXPanel::paint(juce::Graphics& g)
 {
     NoctraPanel::paint(g);
     auto& laf = NoctraLookAndFeel::getInstance();
-    g.setColour(laf.getAccentColour().withAlpha(0.1f));
+    g.setColour(NoctraLookAndFeel::Colours::accent.withAlpha(0.1f));
     g.fillRoundedRectangle(20.f,  40.f, 310.f, 180.f, 6.f);
     g.fillRoundedRectangle(350.f, 40.f, 310.f, 180.f, 6.f);
     g.fillRoundedRectangle(680.f, 40.f, 310.f, 180.f, 6.f);

@@ -8,7 +8,7 @@ ArrangePanel::ArrangePanel(NoctraProcessor& proc)
     titleLabel_.setText("SONG BUILDER", juce::dontSendNotification);
     titleLabel_.setFont(juce::Font(14.f, juce::Font::bold));
     titleLabel_.setColour(juce::Label::textColourId,
-                          NoctraLookAndFeel::getInstance().getAccentColour());
+                          NoctraLookAndFeel::Colours::accent);
     addAndMakeVisible(titleLabel_);
 
     addSectionBtn_.setLookAndFeel(&NoctraLookAndFeel::getInstance());

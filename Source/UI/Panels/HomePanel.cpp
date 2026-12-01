@@ -8,14 +8,14 @@ HomePanel::HomePanel(NoctraProcessor& proc)
 
     titleLabel_.setText("NOCTRA", juce::dontSendNotification);
     titleLabel_.setFont(juce::Font(48.f, juce::Font::bold));
-    titleLabel_.setColour(juce::Label::textColourId, laf.getAccentColour());
+    titleLabel_.setColour(juce::Label::textColourId, NoctraLookAndFeel::Colours::accent);
     titleLabel_.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(titleLabel_);
 
     subtitleLabel_.setText("Beat Production System  |  Select a module from the sidebar",
                             juce::dontSendNotification);
     subtitleLabel_.setFont(juce::Font(16.f));
-    subtitleLabel_.setColour(juce::Label::textColourId, laf.getTextPrimary().withAlpha(0.7f));
+    subtitleLabel_.setColour(juce::Label::textColourId, NoctraLookAndFeel::Colours::textPrimary.withAlpha(0.7f));
     subtitleLabel_.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(subtitleLabel_);
 }

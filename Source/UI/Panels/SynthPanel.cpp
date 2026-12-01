@@ -86,7 +86,7 @@ void SynthPanel::setupLabel(juce::Label& lbl, const juce::String& text)
     lbl.setText(text, juce::dontSendNotification);
     lbl.setFont(juce::Font(11.f, juce::Font::bold));
     lbl.setColour(juce::Label::textColourId,
-                  NoctraLookAndFeel::getInstance().getAccentColour());
+                  NoctraLookAndFeel::Colours::accent);
 }
 
 void SynthPanel::setupSlider(juce::Slider& s, const juce::String&)
@@ -101,7 +101,7 @@ void SynthPanel::paint(juce::Graphics& g)
     NoctraPanel::paint(g);
 
     auto& laf = NoctraLookAndFeel::getInstance();
-    g.setColour(laf.getAccentColour().withAlpha(0.15f));
+    g.setColour(NoctraLookAndFeel::Colours::accent.withAlpha(0.15f));
 
     // Section backgrounds
     g.fillRoundedRectangle(10.f, 10.f, 480.f, 160.f, 6.f);  // OSC

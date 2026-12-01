@@ -5,7 +5,7 @@ VocalPanel::VocalPanel(NoctraProcessor& proc) : NoctraPanel(proc, "Vocal Lab")
     label_.setText("VOCAL LAB  —  Phase 2", juce::dontSendNotification);
     label_.setFont(juce::Font(18.f));
     label_.setColour(juce::Label::textColourId,
-                     NoctraLookAndFeel::getInstance().getTextPrimary().withAlpha(0.5f));
+                     NoctraLookAndFeel::Colours::textPrimary.withAlpha(0.5f));
     label_.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(label_);
 }

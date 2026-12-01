@@ -5,30 +5,34 @@
 BrowserPanel::BrowserPanel(NoctraProcessor& proc)
     : NoctraPanel(proc, "Browser")
 {
-    auto& laf = NoctraLookAndFeel::getInstance();
-
     titleLabel_.setText("SOUND BROWSER", juce::dontSendNotification);
     titleLabel_.setFont(juce::Font(14.f, juce::Font::bold));
-    titleLabel_.setColour(juce::Label::textColourId, laf.getAccentColour());
+    titleLabel_.setColour(juce::Label::textColourId, NoctraLookAndFeel::Colours::accent);
     addAndMakeVisible(titleLabel_);
 
-    searchBar_.setTextToShowWhenEmpty("Search sounds...", laf.getTextPrimary().withAlpha(0.4f));
+    searchBar_.setTextToShowWhenEmpty("Search sounds...", NoctraLookAndFeel::Colours::textPrimary.withAlpha(0.4f));
     searchBar_.setColour(juce::TextEditor::backgroundColourId,  juce::Colour(0xFF1A0A35));
-    searchBar_.setColour(juce::TextEditor::textColourId,        laf.getTextPrimary());
-    searchBar_.setColour(juce::TextEditor::outlineColourId,     laf.getAccentColour().withAlpha(0.4f));
+    searchBar_.setColour(juce::TextEditor::textColourId,        NoctraLookAndFeel::Colours::textPrimary);
+    searchBar_.setColour(juce::TextEditor::outlineColourId,     NoctraLookAndFeel::Colours::accent.withAlpha(0.4f));
     addAndMakeVisible(searchBar_);
 
-    scanBtn_.setLookAndFeel(&laf);
     scanBtn_.onClick = [this]()
     {
-        juce::FileChooser fc("Select sound library folder", juce::File::getSpecialLocation(
-            juce::File::userMusicDirectory));
-        if (fc.browseForDirectory())
-        {
-            processor_.getSoundLibrary().addScanFolder(fc.getResult());
-            processor_.getSoundLibrary().scan();
-            fileList_.updateContent();
-        }
+        fileChooser_ = std::make_unique<juce::FileChooser>(
+            "Select sound library folder",
+            juce::File::getSpecialLocation(juce::File::userMusicDirectory));
+        fileChooser_->launchAsync(
+            juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+            [this](const juce::FileChooser& fc)
+            {
+                auto result = fc.getResult();
+                if (result.isDirectory())
+                {
+                    processor_.getSoundLibrary().addScanFolder(result);
+                    processor_.getSoundLibrary().scan();
+                    fileList_.updateContent();
+                }
+            });
     };
     addAndMakeVisible(scanBtn_);
     addAndMakeVisible(fileList_);

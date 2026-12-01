@@ -1,6 +1,7 @@
 #include "DrumsPanel.h"
 #include "UI/LookAndFeel/NoctraLookAndFeel.h"
 #include "Core/NoctraProcessor.h"
+#include "Drums/DrumEngine.h"
 
 DrumsPanel::DrumsPanel(NoctraProcessor& proc)
     : NoctraPanel(proc, "Drums")
@@ -9,13 +10,13 @@ DrumsPanel::DrumsPanel(NoctraProcessor& proc)
     titleLabel_.setText("DRUM MACHINE", juce::dontSendNotification);
     titleLabel_.setFont(juce::Font(14.f, juce::Font::bold));
     titleLabel_.setColour(juce::Label::textColourId,
-                          NoctraLookAndFeel::getInstance().getAccentColour());
+                          NoctraLookAndFeel::Colours::accent);
     addAndMakeVisible(titleLabel_);
 
     swingLabel_.setText("SWING", juce::dontSendNotification);
     swingLabel_.setFont(juce::Font(10.f, juce::Font::bold));
     swingLabel_.setColour(juce::Label::textColourId,
-                          NoctraLookAndFeel::getInstance().getTextPrimary());
+                          NoctraLookAndFeel::Colours::textPrimary);
 
     swingSlider_.setSliderStyle(juce::Slider::RotaryVerticalDrag);
     swingSlider_.setRange(0.0, 100.0, 1.0);

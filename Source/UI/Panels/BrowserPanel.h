@@ -12,5 +12,6 @@ private:
     juce::ListBox    fileList_;
     juce::Label      titleLabel_;
     juce::TextButton scanBtn_{ "Scan Folder..." };
+    std::unique_ptr<juce::FileChooser> fileChooser_;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BrowserPanel)
 };

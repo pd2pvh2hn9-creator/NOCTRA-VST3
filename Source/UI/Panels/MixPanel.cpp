@@ -1,6 +1,7 @@
 #include "MixPanel.h"
 #include "UI/LookAndFeel/NoctraLookAndFeel.h"
 #include "Core/NoctraProcessor.h"
+#include "Mixer/MixerEngine.h"
 
 static const char* kChNames[] = { "SYNTH","SAMPLER","DRUMS","EXT" };
 
@@ -11,14 +12,14 @@ MixPanel::MixPanel(NoctraProcessor& proc)
 
     titleLabel_.setText("MIXER", juce::dontSendNotification);
     titleLabel_.setFont(juce::Font(14.f, juce::Font::bold));
-    titleLabel_.setColour(juce::Label::textColourId, laf.getAccentColour());
+    titleLabel_.setColour(juce::Label::textColourId, NoctraLookAndFeel::Colours::accent);
     addAndMakeVisible(titleLabel_);
 
     for (int i = 0; i < 4; ++i)
     {
         channelLabels_[i].setText(kChNames[i], juce::dontSendNotification);
         channelLabels_[i].setFont(juce::Font(10.f, juce::Font::bold));
-        channelLabels_[i].setColour(juce::Label::textColourId, laf.getTextPrimary());
+        channelLabels_[i].setColour(juce::Label::textColourId, NoctraLookAndFeel::Colours::textPrimary);
         channelLabels_[i].setJustificationType(juce::Justification::centred);
 
         volSliders_[i].setSliderStyle(juce::Slider::LinearVertical);
@@ -60,7 +61,7 @@ void MixPanel::paint(juce::Graphics& g)
     auto& laf = NoctraLookAndFeel::getInstance();
     for (int i = 0; i < 4; ++i)
     {
-        g.setColour(laf.getAccentColour().withAlpha(0.1f));
+        g.setColour(NoctraLookAndFeel::Colours::accent.withAlpha(0.1f));
         int x = 20 + i * 200;
         g.fillRoundedRectangle((float)x, 44.f, 180.f, (float)(getHeight() - 54), 6.f);
     }
