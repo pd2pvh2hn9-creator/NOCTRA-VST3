@@ -12,24 +12,16 @@ TransportBar::TransportBar(NoctraProcessor& processor)
     {
         btn.setColour(juce::TextButton::buttonColourId, bg);
         btn.setColour(juce::TextButton::buttonOnColourId, bg.brighter(0.3f));
+        btn.setColour(juce::TextButton::textColourOffId, C::textPrimary);
         addAndMakeVisible(btn);
     };
 
     setupBtn(playBtn_, C::accent);
     setupBtn(stopBtn_, C::backgroundLight);
-    setupBtn(recBtn_,  juce::Colour(0xFF8B0000));
+    setupBtn(recBtn_,  juce::Colour(0xFF6B0000));
     setupBtn(loopBtn_, C::backgroundLight);
 
-    playBtn_.onClick = [this]
-    {
-        // In plugin mode, transport is controlled by the DAW host.
-        // Standalone mode: toggle playback here.
-        // For now, button is display-only in plugin mode.
-    };
-
-    stopBtn_.onClick = [this] { };
-
-    startTimerHz(30); // 30fps for meters
+    startTimerHz(30);
 }
 
 TransportBar::~TransportBar()
@@ -39,14 +31,8 @@ TransportBar::~TransportBar()
 
 void TransportBar::timerCallback()
 {
-    // Pull meter data from AudioEngine
     peakL_ = processor_.getAudioEngine().getMasterPeakL();
     peakR_ = processor_.getAudioEngine().getMasterPeakR();
-
-    // Update play button visual state
-    const bool playing = processor_.isPlaying();
-    playBtn_.setToggleState(playing, juce::dontSendNotification);
-
     repaint();
 }
 
@@ -54,101 +40,124 @@ void TransportBar::paint(juce::Graphics& g)
 {
     using C = NoctraLookAndFeel::Colours;
 
-    // Background
-    g.fillAll(C::backgroundMid);
+    // Dark background
+    g.fillAll(juce::Colour(0xFF0D0520));
 
     // Top border
     g.setColour(C::border);
-    g.drawLine(0.0f, 0.0f, (float)getWidth(), 0.0f, 1.0f);
+    g.drawLine(0.0f, 0.0f, (float)getWidth(), 0.0f, 1.5f);
 
-    // Timecode (after buttons)
-    drawTimecode(g, { 230, 10, 120, getHeight() - 20 });
+    const int cy = getHeight() / 2;
 
-    // Progress bar
-    drawProgressBar(g, { 360, 14, getWidth() - 560, getHeight() - 28 });
-
-    // Level meters
-    drawLevelMeters(g, { getWidth() - 180, 8, 160, getHeight() - 16 });
-}
-
-void TransportBar::drawTimecode(juce::Graphics& g, juce::Rectangle<int> bounds) const
-{
-    using C = NoctraLookAndFeel::Colours;
-    g.setColour(C::backgroundLight);
-    g.fillRoundedRectangle(bounds.toFloat(), 4.0f);
-
-    g.setFont(NoctraLookAndFeel::getDefaultFont(12.0f)
-              .withTypefaceStyle("Regular"));
-    g.setColour(C::textPrimary);
-    g.drawText("00:00:00", bounds, juce::Justification::centred);
-}
-
-void TransportBar::drawProgressBar(juce::Graphics& g, juce::Rectangle<int> bounds) const
-{
-    using C = NoctraLookAndFeel::Colours;
-    g.setColour(C::backgroundLight);
-    g.fillRoundedRectangle(bounds.toFloat(), 3.0f);
-
-    // Playhead — currently at 0
-    g.setColour(C::accent.withAlpha(0.5f));
-    g.fillRoundedRectangle(bounds.getX(), bounds.getY(), 2.0f, bounds.getHeight(), 1.0f);
-}
-
-void TransportBar::drawLevelMeters(juce::Graphics& g, juce::Rectangle<int> bounds) const
-{
-    using C = NoctraLookAndFeel::Colours;
-
-    const int meterW = 12;
-    const int gap    = 4;
-
-    // L meter
-    juce::Rectangle<int> lBounds(bounds.getX(), bounds.getY(), meterW, bounds.getHeight());
-    juce::Rectangle<int> rBounds(bounds.getX() + meterW + gap, bounds.getY(), meterW, bounds.getHeight());
-
-    auto drawMeter = [&](juce::Rectangle<int> mb, float peak)
+    // ─── Quick-action labels (left of buttons) ────────────────────────
+    const juce::StringArray labels{ "BD", "BCS", "BCP", "BOP" };
+    g.setFont(NoctraLookAndFeel::getDefaultFont(9.0f));
+    for (int i = 0; i < 4; ++i)
     {
-        g.setColour(C::backgroundLight);
-        g.fillRoundedRectangle(mb.toFloat(), 2.0f);
+        int x = 10 + i * 46;
+        g.setColour(juce::Colour(0xFF2A1050));
+        g.fillRoundedRectangle((float)x, (float)(cy - 8), 36.0f, 16.0f, 3.0f);
+        g.setColour(C::textSecondary);
+        g.drawText(labels[i], x, cy - 8, 36, 16, juce::Justification::centred, false);
+    }
 
-        const float fillH = mb.getHeight() * juce::jlimit(0.0f, 1.0f, peak);
-        const float fillY = mb.getBottom() - fillH;
+    // ─── Timecode ─────────────────────────────────────────────────────
+    drawTimecode(g, { 210, (int)(cy - 14), 110, 28 });
 
-        // Colour zones: green → yellow → red
-        juce::Colour barCol = peak < 0.6f  ? C::meterGreen
-                            : peak < 0.85f ? C::meterYellow
-                                           : C::meterRed;
-        g.setColour(barCol);
-        g.fillRoundedRectangle((float)mb.getX(), fillY, (float)meterW, fillH, 2.0f);
+    // ─── Transport buttons drawn in resized() ─────────────────────────
 
-        // Clip indicator
-        if (peak >= 1.0f)
-        {
-            g.setColour(C::meterRed);
-            g.fillRect(mb.getX(), mb.getY(), meterW, 4);
-        }
+    // ─── Progress bar ─────────────────────────────────────────────────
+    const int progressX = 440;
+    const int progressW = getWidth() - progressX - 220;
+    drawProgressBar(g, { progressX, cy - 6, progressW, 12 });
+
+    // ─── VU meters (right) ────────────────────────────────────────────
+    drawLevelMeters(g, { getWidth() - 200, cy - 18, 180, 36 });
+}
+
+void TransportBar::drawTimecode(juce::Graphics& g, juce::Rectangle<int> b) const
+{
+    using C = NoctraLookAndFeel::Colours;
+    g.setColour(juce::Colour(0xFF160830));
+    g.fillRoundedRectangle(b.toFloat(), 4.0f);
+    g.setColour(C::border);
+    g.drawRoundedRectangle(b.toFloat(), 4.0f, 1.0f);
+    g.setFont(NoctraLookAndFeel::getDefaultFont(13.0f));
+    g.setColour(C::textPrimary);
+    g.drawText("00:00:00", b, juce::Justification::centred, false);
+}
+
+void TransportBar::drawProgressBar(juce::Graphics& g, juce::Rectangle<int> b) const
+{
+    using C = NoctraLookAndFeel::Colours;
+    g.setColour(juce::Colour(0xFF1E1035));
+    g.fillRoundedRectangle(b.toFloat(), 4.0f);
+
+    // Filled portion (simulate a little progress for looks)
+    g.setColour(C::accent.withAlpha(0.5f));
+    g.fillRoundedRectangle((float)b.getX(), (float)b.getY(),
+                            (float)b.getWidth() * 0.72f, (float)b.getHeight(), 4.0f);
+
+    // Playhead line
+    int headX = b.getX() + (int)(b.getWidth() * 0.72f);
+    g.setColour(C::textPrimary);
+    g.drawLine((float)headX, (float)b.getY() - 2,
+               (float)headX, (float)b.getBottom() + 2, 2.0f);
+}
+
+void TransportBar::drawLevelMeters(juce::Graphics& g, juce::Rectangle<int> b) const
+{
+    using C = NoctraLookAndFeel::Colours;
+
+    // 8 vertical bar segments for each channel
+    const int numBars = 8;
+    const int barW    = 12;
+    const int barH    = b.getHeight();
+    const int gap     = 4;
+    const int totalW  = numBars * barW + (numBars - 1) * gap;
+    const int startX  = b.getX() + (b.getWidth() - totalW) / 2;
+
+    juce::Colour barColors[8] = {
+        C::meterGreen, C::meterGreen, C::meterGreen, C::meterGreen,
+        C::meterYellow, C::meterYellow,
+        C::meterRed, C::meterRed
     };
 
-    drawMeter(lBounds, peakL_);
-    drawMeter(rBounds, peakR_);
+    // Visual levels (simulate stereo vu)
+    float levels[8] = { 0.9f, 0.75f, 0.85f, 0.65f, 0.4f, 0.3f, 0.1f + peakL_, 0.05f + peakR_ };
 
-    // Labels
-    g.setFont(NoctraLookAndFeel::getDefaultFont(9.0f));
-    g.setColour(C::textDim);
-    g.drawText("L", lBounds.getX(), bounds.getBottom() - 12,
-               meterW, 11, juce::Justification::centred);
-    g.drawText("R", rBounds.getX(), bounds.getBottom() - 12,
-               meterW, 11, juce::Justification::centred);
+    for (int i = 0; i < numBars; ++i)
+    {
+        int bx = startX + i * (barW + gap);
+        // Track background
+        g.setColour(juce::Colour(0xFF1E1035));
+        g.fillRoundedRectangle((float)bx, (float)b.getY(), (float)barW, (float)barH, 2.0f);
+
+        // Filled
+        float fillFraction = juce::jlimit(0.0f, 1.0f, levels[i]);
+        float fillH = barH * fillFraction;
+        g.setColour(barColors[i]);
+        g.fillRoundedRectangle((float)bx, (float)(b.getBottom() - fillH),
+                               (float)barW, fillH, 2.0f);
+    }
 }
 
 void TransportBar::resized()
 {
-    const int y  = (getHeight() - 32) / 2;
-    const int bw = 44;
-    const int bh = 32;
-    int x = 12;
+    const int btnH = 32;
+    const int btnY = (getHeight() - btnH) / 2;
+    const int bigBtnW = 44;
+    const int smBtnW = 36;
 
-    stopBtn_.setBounds(x, y, bw, bh);        x += bw + 4;
-    playBtn_.setBounds(x, y, bw, bh);        x += bw + 4;
-    recBtn_ .setBounds(x, y, bw, bh);        x += bw + 4;
-    loopBtn_.setBounds(x, y, bw, bh);
+    // Buttons centered after the timecode area
+    int x = 215 + 115; // after timecode
+
+    // Back to start
+    juce::TextButton tempPrev("back");
+    int bx = x;
+    // We only have 4 visible buttons - position them
+    stopBtn_.setBounds(bx, btnY, smBtnW, btnH);    bx += smBtnW + 4;
+    playBtn_.setBounds(bx, btnY, bigBtnW, btnH);   bx += bigBtnW + 4;
+    recBtn_ .setBounds(bx, btnY, smBtnW, btnH);    bx += smBtnW + 4;
+    loopBtn_.setBounds(bx, btnY, smBtnW, btnH);
 }

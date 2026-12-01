@@ -79,20 +79,24 @@ void MainComponent::paint(juce::Graphics& g)
 
 void MainComponent::resized()
 {
-    const int W  = getWidth();
-    const int H  = getHeight();
-    const int topH   = TopBar::kHeight;
-    const int botH   = TransportBar::kHeight;
-    const int navW   = NavSidebar::kWidth;
-    const int brwW   = kBrowserWidth;
+    const int W      = getWidth();
+    const int H      = getHeight();
+    const int topH   = TopBar::kHeight;       // 65
+    const int botH   = TransportBar::kHeight; // 65
+    const int navW   = NavSidebar::kWidth;    // 125
+    const int brwW   = kBrowserWidth;         // 295
 
-    // Fixed bars
-    topBar_       .setBounds(0,         0,       W,         topH);
-    navSidebar_   .setBounds(0,         topH,    navW,      H - topH - botH);
-    transportBar_ .setBounds(0,         H - botH, W,        botH);
-    soundBrowser_ .setBounds(W - brwW,  topH,    brwW,      H - topH - botH);
+    // Fixed bars (full width)
+    topBar_       .setBounds(0,        0,        W,    topH);
+    transportBar_ .setBounds(0,        H - botH, W,    botH);
 
-    // Central panel area
+    // NavSidebar: left column
+    navSidebar_   .setBounds(0,        topH,     navW, H - topH - botH);
+
+    // SoundBrowser: right column
+    soundBrowser_ .setBounds(W - brwW, topH,     brwW, H - topH - botH);
+
+    // Central panel area: between nav and browser
     juce::Rectangle<int> panelArea(navW, topH, W - navW - brwW, H - topH - botH);
 
     for (auto& p : panels_)

@@ -2,13 +2,12 @@
 #include <JuceHeader.h>
 
 // ─── NavSidebar ───────────────────────────────────────────────────────────────
-// Vertical icon strip on the left edge.
-// Clicking an icon calls onPageChanged(pageIndex).
+// 125-px wide vertical navigation strip with icon + text label per item.
 
 class NavSidebar : public juce::Component
 {
 public:
-    static constexpr int kWidth = 60;
+    static constexpr int kWidth = 125;
 
     // Page indices — must match the panel order in MainComponent.
     enum Page : int
@@ -40,10 +39,11 @@ public:
 private:
     int activePage_{ Home };
 
-    struct NavItem { juce::String label; juce::String icon; };
+    struct NavItem { juce::String label; };
     std::array<NavItem, Page::_Count> items_;
 
+    int itemHeight() const { return getHeight() / Page::_Count; }
     juce::Rectangle<int> itemRect(int idx) const;
-    void drawIcon(juce::Graphics& g, const juce::String& icon,
-                  juce::Rectangle<int> bounds, bool active) const;
+    void drawItem(juce::Graphics& g, int idx) const;
+    void drawNavIcon(juce::Graphics& g, int page, juce::Rectangle<float> area, bool active) const;
 };

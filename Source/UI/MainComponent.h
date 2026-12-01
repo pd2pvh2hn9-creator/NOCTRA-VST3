@@ -17,7 +17,7 @@ class NoctraProcessor;
 class MainComponent : public juce::Component
 {
 public:
-    static constexpr int kBrowserWidth = 280;
+    static constexpr int kBrowserWidth = 295;
 
     explicit MainComponent(NoctraProcessor& processor);
     ~MainComponent() override;

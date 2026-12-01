@@ -10,7 +10,7 @@ class TransportBar : public juce::Component,
                      private juce::Timer
 {
 public:
-    static constexpr int kHeight = 60;
+    static constexpr int kHeight = 65;
 
     explicit TransportBar(NoctraProcessor& processor);
     ~TransportBar() override;

@@ -11,7 +11,7 @@ class MainComponent;
 class NoctraEditor final : public juce::AudioProcessorEditor
 {
 public:
-    static constexpr int kWidth  = 1400;
+    static constexpr int kWidth  = 1456;
     static constexpr int kHeight = 820;
 
     explicit NoctraEditor(NoctraProcessor& p);
