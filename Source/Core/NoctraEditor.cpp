@@ -8,11 +8,14 @@ NoctraEditor::NoctraEditor(NoctraProcessor& p)
       processor_(p)
 {
     setLookAndFeel(&NoctraLookAndFeel::getInstance());
-    setSize(kWidth, kHeight);
     setResizable(false, false);
 
+    // Create and add children BEFORE setSize() so that the resized()
+    // call it triggers finds mainComponent_ already alive and sets bounds.
     mainComponent_ = std::make_unique<MainComponent>(processor_);
     addAndMakeVisible(*mainComponent_);
+
+    setSize(kWidth, kHeight); // must be last — triggers resized()
 }
 
 NoctraEditor::~NoctraEditor()
