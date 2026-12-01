@@ -1,5 +1,7 @@
 #include "SoundBrowser.h"
 #include "Core/NoctraProcessor.h"
+#include "Core/AudioEngine.h"
+#include "Sampler/SamplerEngine.h"
 #include "UI/LookAndFeel/NoctraLookAndFeel.h"
 
 SoundBrowser::SoundBrowser(NoctraProcessor& processor)
@@ -119,9 +121,9 @@ void SoundBrowser::paintListBoxItem(int row, juce::Graphics& g,
 void SoundBrowser::listBoxItemDoubleClicked(int row, const juce::MouseEvent&)
 {
     if (row < 0 || row >= (int)visibleEntries_.size()) return;
-    // Phase 2: load into focused sampler pad.
-    // For now, log to console so it's verifiable.
-    DBG("SoundBrowser: load " + visibleEntries_[(size_t)row].file.getFullPathName());
+    // ERROR 2 FIX: actually load the sound into the focused sampler pad
+    const auto& file = visibleEntries_[(size_t)row].file;
+    processor_.getAudioEngine().getSamplerEngine().loadSampleForPad(focusedPad_, file);
 }
 
 // ── Layout ────────────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@ name: Build NOCTRA VST3
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, noctra-integration-dev ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -20,6 +20,17 @@ jobs:
           path: build/_deps
           key: juce-7.0.9-windows-${{ hashFiles('CMakeLists.txt') }}
           restore-keys: juce-7.0.9-windows-
+      - name: Cache factory samples
+        uses: actions/cache@v4
+        with:
+          path: Resources/Samples
+          key: noctra-samples-0x808-v1
+      - name: Download factory samples
+        shell: pwsh
+        run: |
+          .\scripts\download_samples.ps1
+          $count = (Get-ChildItem -Recurse -Filter "*.wav" -Path "Resources/Samples" -ErrorAction SilentlyContinue).Count
+          Write-Host "Factory samples ready: $count WAV files"
       - name: Configure
         run: >
           cmake -B build
@@ -44,3 +55,10 @@ jobs:
           name: NOCTRA-VST3-Windows
           path: ${{ env.VST3_PATH }}
           retention-days: 30
+      - name: Upload factory samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOCTRA-Factory-Samples
+          path: Resources/Samples
+          retention-days: 30
+          if-no-files-found: warn

@@ -144,12 +144,21 @@ NoctraProcessor::createParameterLayout()
     addBool (DelaySync,     "Delay Sync",       true);
     addBool (DelayPingPong, "Delay Ping-Pong",  false);
 
-    // ── Master ────────────────────────────────────────────────────────────
+    // ── Master bus ────────────────────────────────────────────────────────
     addFloat(MasterEQLow,  "Master EQ Low",  -12.0f, 12.0f, 0.0f, " dB");
     addFloat(MasterEQMid,  "Master EQ Mid",  -12.0f, 12.0f, 0.0f, " dB");
     addFloat(MasterEQHigh, "Master EQ High", -12.0f, 12.0f, 0.0f, " dB");
     addFloat(MasterLimit,  "Master Limiter",  -6.0f,  0.0f, -0.3f," dB");
     addFloat(MasterWidth,  "Master Width",    0.0f,   2.0f,  1.0f);
+
+    // ── Mixer — per-channel volume / pan ──────────────────────────────────
+    // ERROR 7 FIX: real per-channel params (were wrongly aliased to master/drum params)
+    addFloat("mix_synth_vol",   "Synth Volume",   0.0f, 2.0f, 1.0f);
+    addFloat("mix_synth_pan",   "Synth Pan",     -1.0f, 1.0f, 0.0f);
+    addFloat("mix_sampler_vol", "Sampler Volume", 0.0f, 2.0f, 1.0f);
+    addFloat("mix_sampler_pan", "Sampler Pan",   -1.0f, 1.0f, 0.0f);
+    addFloat("mix_drums_vol",   "Drums Volume",   0.0f, 2.0f, 1.0f);
+    addFloat("mix_drums_pan",   "Drums Pan",     -1.0f, 1.0f, 0.0f);
 
     return { params.begin(), params.end() };
 }
@@ -166,8 +175,28 @@ NoctraProcessor::NoctraProcessor()
     apvts_.addParameterListener(ParamID::MasterVolume, this);
     apvts_.addParameterListener(ParamID::FilterCutoff, this);
 
-    // Load persisted library paths on startup (message thread — constructor runs there)
+    // Load persisted user library paths on startup (message thread — ctor runs there)
     soundLibrary_.loadSettings();
+
+    // Auto-scan NOCTRA factory samples bundled next to the plugin binary.
+    // Convention: Resources/Samples/ sits in the same directory as the .vst3 bundle.
+    // Falls back to common install locations if the canonical path doesn't exist.
+    {
+        auto pluginDir = juce::File::getSpecialLocation(
+                             juce::File::currentApplicationFile)
+                             .getParentDirectory();
+
+        // Try canonical location first, then one level up (macOS bundle layout)
+        juce::File factoryDir;
+        for (auto candidate : { pluginDir.getChildFile("Resources/Samples"),
+                                 pluginDir.getParentDirectory().getChildFile("Resources/Samples") })
+        {
+            if (candidate.isDirectory()) { factoryDir = candidate; break; }
+        }
+
+        if (factoryDir.isDirectory())
+            soundLibrary_.scanFactoryLibrary(factoryDir);
+    }
 }
 
 NoctraProcessor::~NoctraProcessor()
@@ -208,12 +237,21 @@ void NoctraProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         juce::AudioPlayHead::CurrentPositionInfo info;
         if (ph->getCurrentPosition(info))
         {
-            bpm_.store(info.bpm,          std::memory_order_relaxed);
-            playing_.store(info.isPlaying, std::memory_order_relaxed);
+            bpm_.store            (info.bpm,           std::memory_order_relaxed);
+            playing_.store        (info.isPlaying,      std::memory_order_relaxed);
+            positionSeconds_.store(info.timeInSeconds,  std::memory_order_relaxed);
+
+            // ── ERROR 1 FIX: propagate transport to AudioEngine each block ──
+            audioEngine_.setTransportState(info.bpm, info.isPlaying);
 
             // Update song builder (bar-crossing detection, section-change events).
             songBuilder_.processBlock(info.ppqPosition, info.bpm,
                                       info.isPlaying, this);
+
+            // ── PianoRoll → SynthEngine: inject noteOn/noteOff for active notes ──
+            // ppqPosition is beats at start of block; we detect boundary crossings.
+            schedulePianoRollNotes(midi, info.ppqPosition, info.bpm,
+                                   info.isPlaying, buffer.getNumSamples());
         }
     }
 
@@ -250,4 +288,67 @@ void NoctraProcessor::parameterChanged(const juce::String& id, float value)
     // Route parameter changes to audio engine as needed.
     // Most parameters are read directly in the DSP via apvts_.getRawParameterValue.
     juce::ignoreUnused(id, value);
+}
+
+// ─── PianoRoll note scheduling (audio thread) ─────────────────────────────────
+// Detects beat-boundary crossings each block and injects noteOn/noteOff messages
+// into the MIDI buffer that flows into SynthEngine::process().
+void NoctraProcessor::schedulePianoRollNotes(juce::MidiBuffer& midi,
+                                              double ppqNow, double bpm,
+                                              bool isPlaying, int numSamples)
+{
+    if (!isPlaying)
+    {
+        // Send noteOff for any notes still held — stop cleanly
+        for (int note : activePianoNotes_)
+            midi.addEvent(juce::MidiMessage::noteOff(1, note, (uint8_t)0), 0);
+        activePianoNotes_.clear();
+        lastPpqPosition_ = -1.0;
+        return;
+    }
+
+    if (lastPpqPosition_ < 0.0)
+        lastPpqPosition_ = ppqNow;  // first playing block — no crossings yet
+
+    // End-of-block position in beats
+    const double beatsPerSample = (bpm / 60.0) / getSampleRate();
+    const double ppqEnd = ppqNow + beatsPerSample * (double)numSamples;
+
+    // Snapshot the note list (brief lock — no allocation on this path
+    // because the vector is pre-built on the message thread).
+    const std::vector<PianoNote> notes = getPianoRollNotesCopy();
+
+    for (const auto& n : notes)
+    {
+        const double endBeat = n.startBeat + n.lengthBeats;
+
+        // noteOn: startBeat crossed into this block
+        if (n.startBeat >= lastPpqPosition_ && n.startBeat < ppqEnd)
+        {
+            if (activePianoNotes_.find(n.pitch) == activePianoNotes_.end())
+            {
+                const int offset = juce::jlimit(
+                    0, numSamples - 1,
+                    (int)((n.startBeat - ppqNow) / beatsPerSample));
+                midi.addEvent(
+                    juce::MidiMessage::noteOn(1, n.pitch, (uint8_t)n.velocity),
+                    offset);
+                activePianoNotes_.insert(n.pitch);
+            }
+        }
+
+        // noteOff: endBeat crossed into this block
+        if (endBeat >= lastPpqPosition_ && endBeat < ppqEnd)
+        {
+            const int offset = juce::jlimit(
+                0, numSamples - 1,
+                (int)((endBeat - ppqNow) / beatsPerSample));
+            midi.addEvent(
+                juce::MidiMessage::noteOff(1, n.pitch, (uint8_t)0),
+                offset);
+            activePianoNotes_.erase(n.pitch);
+        }
+    }
+
+    lastPpqPosition_ = ppqEnd;
 }

@@ -91,3 +91,21 @@ void SoundLibrary::loadSettings()
             scanFolders_.push_back(f);
     }
 }
+
+void SoundLibrary::scanFactoryLibrary(const juce::File& resourcesSamplesDir)
+{
+    if (!resourcesSamplesDir.isDirectory())
+        return;
+
+    // Don't add the same path twice (e.g. if loadSettings() already added it)
+    for (const auto& f : scanFolders_)
+        if (f == resourcesSamplesDir)
+        {
+            scan(); // still re-scan in case new files arrived
+            return;
+        }
+
+    // Prepend factory dir so factory samples appear first in search results
+    scanFolders_.insert(scanFolders_.begin(), resourcesSamplesDir);
+    scan();
+}

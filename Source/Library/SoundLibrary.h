@@ -35,6 +35,9 @@ public:
 
     int getNumEntries() const noexcept { return (int)entries_.size(); }
 
+    /** Auto-scan the NOCTRA factory sample library bundled next to the plugin. */
+    void scanFactoryLibrary(const juce::File& resourcesSamplesDir);
+
     /** User-configurable scan folders stored in app settings. */
     void saveSettings() const;
     void loadSettings();

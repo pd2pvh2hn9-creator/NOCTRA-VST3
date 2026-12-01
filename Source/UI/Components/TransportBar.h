@@ -26,8 +26,10 @@ private:
     juce::TextButton recBtn_  { "⏺" };
     juce::TextButton loopBtn_ { "⟳" };
 
-    float peakL_{ 0.0f };
-    float peakR_{ 0.0f };
+    float  peakL_       { 0.0f };
+    float  peakR_       { 0.0f };
+    double positionSecs_{ 0.0  };
+    bool   isPlaying_   { false };
 
     void timerCallback() override;
     void drawTimecode(juce::Graphics& g, juce::Rectangle<int> bounds) const;

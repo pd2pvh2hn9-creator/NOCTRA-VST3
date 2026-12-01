@@ -1,5 +1,6 @@
 #pragma once
 #include "NoctraPanel.h"
+#include "../Components/PianoRoll.h"
 #include <array>
 
 // ─── HomePanel ───────────────────────────────────────────────────────────────
@@ -48,6 +49,13 @@ private:
 
     // Pad rectangles [track][step] in component coords
     juce::Rectangle<int> padRects_[kNumTracks][kNumSteps];
+
+    // ── PianoRoll component (live note editor) ────────────────────────────
+    PianoRoll pianoRoll_;
+
+    // ── Sequencer sync + beat generation ────────────────────────────────
+    void syncPatternToSequencer();
+    void generateBeatFromDNA();
 
     // ── Painting helpers ─────────────────────────────────────────────────
     void paintTabBar(juce::Graphics& g);

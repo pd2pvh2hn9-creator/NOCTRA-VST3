@@ -42,6 +42,12 @@ private:
     std::array<MixerChannel, kNumChannels> channels_;
     MasterBus master_;
 
+    // ERROR 8b FIX: pre-allocated scratch buffer for channel processing.
+    // Eliminates the per-block heap allocation inside process().
+    // Sized to maxBlockSize in prepare(); logical size adjusted in process()
+    // via setSize(avoidReallocating=true) — no alloc on the audio thread.
+    juce::AudioBuffer<float> scratchBuf_;
+
     bool anySoloed() const noexcept;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MixerEngine)
