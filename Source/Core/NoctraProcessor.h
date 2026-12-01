@@ -63,6 +63,15 @@ public:
     double getBpm()     const { return bpm_.load(std::memory_order_relaxed); }
     void   setBpm(double v)   { bpm_.store(v, std::memory_order_relaxed); }
 
+    // Position in seconds (updated each block from host transport)
+    double getPositionSeconds() const noexcept
+        { return positionSeconds_.load(std::memory_order_relaxed); }
+
+    // Manual play state override — effective in standalone mode only
+    // (host transport overwrites playing_ each block in plugin mode).
+    void setPlayingOverride(bool v) noexcept
+        { playing_.store(v, std::memory_order_relaxed); }
+
     juce::String getCurrentKey()    const { return currentKey_; }
     void         setCurrentKey(const juce::String& k) { currentKey_ = k; }
 
@@ -87,9 +96,10 @@ private:
     PresetManager presetManager_;
     BeatDNAEngine beatDNA_;
 
-    std::atomic<double> bpm_    { 120.0 };
-    juce::String        currentKey_{ "F Minor" };
-    std::atomic<bool>   playing_{ false };
+    std::atomic<double> bpm_            { 120.0 };
+    std::atomic<double> positionSeconds_{ 0.0   };
+    juce::String        currentKey_     { "F Minor" };
+    std::atomic<bool>   playing_        { false };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NoctraProcessor)
 };

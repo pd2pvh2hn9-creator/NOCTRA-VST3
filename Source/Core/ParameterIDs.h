@@ -118,11 +118,14 @@ namespace ParamID
     inline constexpr auto MasterLimit     = "mstr_limit";
     inline constexpr auto MasterWidth     = "mstr_width";
 
-    // ── Mixer — Channel volumes / pans (aliased for MixerEngine) ─────────────
-    inline constexpr auto MixSynthVol     = MasterVolume;   // placeholder; Phase2 adds real ch params
-    inline constexpr auto MixSynthPan     = MasterPan;
-    inline constexpr auto MixDrumsVol     = DrumSwing;      // placeholder; Phase2 adds real ch params
-    inline constexpr auto MixDrumsPan     = DrumHumanize;
+    // ── Mixer — Channel volumes / pans ────────────────────────────────────────
+    // ERROR 7 FIX: real APVTS IDs; must match NoctraProcessor::createParameterLayout()
+    inline constexpr auto MixSynthVol     = "mix_synth_vol";
+    inline constexpr auto MixSynthPan     = "mix_synth_pan";
+    inline constexpr auto MixSamplerVol   = "mix_sampler_vol";
+    inline constexpr auto MixSamplerPan   = "mix_sampler_pan";
+    inline constexpr auto MixDrumsVol     = "mix_drums_vol";
+    inline constexpr auto MixDrumsPan     = "mix_drums_pan";
 
     // ── Beat DNA — aliased to existing DNA parameters ────────────────────────
     inline constexpr auto DnaEnergy       = DNAEnergy;

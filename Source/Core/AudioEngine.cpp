@@ -29,45 +29,40 @@ void AudioEngine::prepare(double sampleRate, int maxBlockSize)
     mixerEngine_  ->prepare(sampleRate, maxBlockSize);
     fxChain_      ->prepare(sampleRate, maxBlockSize);
 
-    synthBuf_  .setSize(2, maxBlockSize, false, true, true);
-    samplerBuf_.setSize(2, maxBlockSize, false, true, true);
-    drumBuf_   .setSize(2, maxBlockSize, false, true, true);
+    // ERROR 8a FIX: allocate all source buffers to maxBlockSize once.
+    // process() adjusts the logical sample count without reallocating.
+    for (auto& buf : mixSources_)
+        buf.setSize(2, maxBlockSize, false, true, true);
 }
 
 void AudioEngine::process(juce::AudioBuffer<float>& outputBuffer,
                           juce::MidiBuffer&         midi)
 {
     const int numSamples = outputBuffer.getNumSamples();
-    outputBuffer.clear();
 
-    // ── Synth ─────────────────────────────────────────────────────────────
-    synthBuf_.setSize(2, numSamples, false, false, true);
-    synthBuf_.clear();
-    synthEngine_->process(synthBuf_, midi);
-
-    // ── Sampler ───────────────────────────────────────────────────────────
-    samplerBuf_.setSize(2, numSamples, false, false, true);
-    samplerBuf_.clear();
-    samplerEngine_->process(samplerBuf_);
-
-    // ── Drums ─────────────────────────────────────────────────────────────
-    drumBuf_.setSize(2, numSamples, false, false, true);
-    drumBuf_.clear();
-    drumEngine_->process(drumBuf_, bpm_, isPlaying_);
-
-    // ── Sum into output ───────────────────────────────────────────────────
-    for (int ch = 0; ch < 2; ++ch)
+    // ERROR 8a FIX: adjust logical size without reallocating (buffers pre-allocated
+    // to maxBlockSize in prepare()). avoidReallocating=true → no heap alloc on audio thread.
+    for (auto& buf : mixSources_)
     {
-        outputBuffer.addFrom(ch, 0, synthBuf_,   ch, 0, numSamples);
-        outputBuffer.addFrom(ch, 0, samplerBuf_, ch, 0, numSamples);
-        outputBuffer.addFrom(ch, 0, drumBuf_,    ch, 0, numSamples);
+        buf.setSize(2, numSamples, false, false, /*avoidReallocating=*/true);
+        buf.clear();
     }
 
-    // ── Master FX (global reverb / delay) ─────────────────────────────────
-    fxChain_->process(outputBuffer, &owner_);
+    // ── Fill source channels (each sub-engine writes into its slot) ───────
+    // Slot indices match MixerEngine::ChannelIndex: Synth=0, Sampler=1, Drums=2, External=3
+    synthEngine_  ->process(mixSources_[0], midi);   // Synth
+    samplerEngine_->process(mixSources_[1]);          // Sampler
+    drumEngine_   ->process(mixSources_[2], bpm_, isPlaying_);  // Drums
+    // mixSources_[3] (External) stays silent — no external input yet
 
-    // ── Mixer master bus ──────────────────────────────────────────────────
-    mixerEngine_->processMaster(outputBuffer);
+    // ERROR 4 FIX: route all channels through per-channel strip + master bus.
+    // This applies vol/pan for each channel, solo/mute, and master EQ.
+    // Previously only processMaster() was called (master vol only).
+    outputBuffer.clear();
+    mixerEngine_->process(mixSources_, outputBuffer, &owner_);
+
+    // ── Global FX on master mix (reverb / delay / chorus) ─────────────────
+    fxChain_->process(outputBuffer, &owner_);
 
     // ── Metering ──────────────────────────────────────────────────────────
     masterPeakL_.store(outputBuffer.getMagnitude(0, 0, numSamples));

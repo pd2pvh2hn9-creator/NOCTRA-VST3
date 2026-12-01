@@ -30,6 +30,10 @@ public:
     // Called when library rescans
     void refreshList();
 
+    // Set which sampler pad receives the next loaded sound (0-based).
+    // Call this from HomePanel when the user focuses a pad.
+    void setFocusedPad(int padIndex) noexcept { focusedPad_ = padIndex; }
+
 private:
     NoctraProcessor& processor_;
     SoundLibrary&    library_;
@@ -41,6 +45,9 @@ private:
 
     std::unique_ptr<juce::FileChooser> fileChooser_;
     std::vector<SoundEntry> visibleEntries_;
+
+    // Index of the sampler pad that will receive the next loaded file
+    int focusedPad_{ 0 };
 
     void timerCallback() override;
     void updateFilter();
