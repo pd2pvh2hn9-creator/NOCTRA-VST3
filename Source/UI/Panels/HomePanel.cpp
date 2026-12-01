@@ -1,4 +1,5 @@
 #include "HomePanel.h"
+#include "Core/NoctraProcessor.h"
 #include "Core/AudioEngine.h"
 #include "Drums/DrumEngine.h"
 #include "UI/LookAndFeel/NoctraLookAndFeel.h"
