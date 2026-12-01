@@ -1,7 +1,7 @@
 #include "NoctraEditor.h"
 #include "NoctraProcessor.h"
-#include "../UI/MainComponent.h"
-#include "../UI/LookAndFeel/NoctraLookAndFeel.h"
+#include "UI/MainComponent.h"
+#include "UI/LookAndFeel/NoctraLookAndFeel.h"
 
 NoctraEditor::NoctraEditor(NoctraProcessor& p)
     : AudioProcessorEditor(&p),

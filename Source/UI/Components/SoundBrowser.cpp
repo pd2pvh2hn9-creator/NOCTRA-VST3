@@ -1,6 +1,6 @@
 #include "SoundBrowser.h"
 #include "Core/NoctraProcessor.h"
-#include "../LookAndFeel/NoctraLookAndFeel.h"
+#include "UI/LookAndFeel/NoctraLookAndFeel.h"
 
 SoundBrowser::SoundBrowser(NoctraProcessor& processor)
     : processor_(processor),
@@ -71,16 +71,23 @@ void SoundBrowser::updateFilter()
 
 void SoundBrowser::doScan()
 {
-    juce::FileChooser fc("Select a folder to scan",
-                         juce::File::getSpecialLocation(juce::File::userMusicDirectory));
+    // JUCE 7 uses an async FileChooser API — store it as a member to keep it alive.
+    fileChooser_ = std::make_unique<juce::FileChooser>(
+        "Select a folder to scan",
+        juce::File::getSpecialLocation(juce::File::userMusicDirectory));
 
-    if (fc.browseForDirectory())
-    {
-        library_.addScanFolder(fc.getResult());
-        library_.scan();
-        // scan() is synchronous — results available immediately
-        refreshList();
-    }
+    fileChooser_->launchAsync(juce::FileBrowserComponent::openMode
+                              | juce::FileBrowserComponent::canSelectDirectories,
+        [this](const juce::FileChooser& fc)
+        {
+            auto result = fc.getResult();
+            if (result.isDirectory())
+            {
+                library_.addScanFolder(result);
+                library_.scan();
+                refreshList();
+            }
+        });
 }
 
 // ── ListBoxModel ──────────────────────────────────────────────────────────────

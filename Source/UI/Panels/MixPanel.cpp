@@ -1,5 +1,5 @@
 #include "MixPanel.h"
-#include "../../LookAndFeel/NoctraLookAndFeel.h"
+#include "UI/LookAndFeel/NoctraLookAndFeel.h"
 #include "Core/NoctraProcessor.h"
 
 static const char* kChNames[] = { "SYNTH","SAMPLER","DRUMS","EXT" };

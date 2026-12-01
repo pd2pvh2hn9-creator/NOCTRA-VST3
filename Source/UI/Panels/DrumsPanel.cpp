@@ -1,5 +1,5 @@
 #include "DrumsPanel.h"
-#include "../../LookAndFeel/NoctraLookAndFeel.h"
+#include "UI/LookAndFeel/NoctraLookAndFeel.h"
 #include "Core/NoctraProcessor.h"
 
 DrumsPanel::DrumsPanel(NoctraProcessor& proc)

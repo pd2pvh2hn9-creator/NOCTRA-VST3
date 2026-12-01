@@ -1,6 +1,6 @@
 #pragma once
 #include "NoctraPanel.h"
-#include "../../Components/StepGrid.h"
+#include "UI/Components/StepGrid.h"
 
 class DrumsPanel : public NoctraPanel, private juce::Timer
 {

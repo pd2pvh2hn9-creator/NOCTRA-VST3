@@ -1,5 +1,5 @@
 #include "BrowserPanel.h"
-#include "../../LookAndFeel/NoctraLookAndFeel.h"
+#include "UI/LookAndFeel/NoctraLookAndFeel.h"
 #include "Core/NoctraProcessor.h"
 
 BrowserPanel::BrowserPanel(NoctraProcessor& proc)

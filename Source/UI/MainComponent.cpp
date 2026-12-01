@@ -1,6 +1,6 @@
 #include "MainComponent.h"
 #include "Core/NoctraProcessor.h"
-#include "LookAndFeel/NoctraLookAndFeel.h"
+#include "UI/LookAndFeel/NoctraLookAndFeel.h"
 #include "Panels/HomePanel.h"
 #include "Panels/SynthPanel.h"
 #include "Panels/DrumsPanel.h"
@@ -57,7 +57,6 @@ void MainComponent::showPanel(int pageIndex)
 
     if (panels_[currentPage_])
     {
-        panels_[currentPage_]->panelBecameHidden();
         panels_[currentPage_]->setVisible(false);
     }
 
@@ -67,7 +66,7 @@ void MainComponent::showPanel(int pageIndex)
     if (panels_[currentPage_])
     {
         panels_[currentPage_]->setVisible(true);
-        panels_[currentPage_]->panelBecameVisible();
+        panels_[currentPage_]->onShow();
     }
 
     resized(); // recalculate panel bounds

@@ -1,5 +1,5 @@
 #include "HomePanel.h"
-#include "../../LookAndFeel/NoctraLookAndFeel.h"
+#include "UI/LookAndFeel/NoctraLookAndFeel.h"
 
 HomePanel::HomePanel(NoctraProcessor& proc)
     : NoctraPanel(proc, "Home")

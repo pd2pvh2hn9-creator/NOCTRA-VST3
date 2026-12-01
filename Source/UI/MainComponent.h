@@ -4,17 +4,9 @@
 #include "Components/TopBar.h"
 #include "Components/TransportBar.h"
 #include "Components/SoundBrowser.h"
+#include "Panels/NoctraPanel.h"
 
 class NoctraProcessor;
-
-// Panel base
-class NoctraPanel : public juce::Component
-{
-public:
-    virtual ~NoctraPanel() = default;
-    virtual void panelBecameVisible() {}
-    virtual void panelBecameHidden()  {}
-};
 
 // ─── MainComponent ─────────────────────────────────────────────────────────────
 // Root UI component. Manages:

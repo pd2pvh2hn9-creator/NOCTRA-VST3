@@ -1,5 +1,5 @@
 #include "VocalPanel.h"
-#include "../../LookAndFeel/NoctraLookAndFeel.h"
+#include "UI/LookAndFeel/NoctraLookAndFeel.h"
 VocalPanel::VocalPanel(NoctraProcessor& proc) : NoctraPanel(proc, "Vocal Lab")
 {
     label_.setText("VOCAL LAB  —  Phase 2", juce::dontSendNotification);

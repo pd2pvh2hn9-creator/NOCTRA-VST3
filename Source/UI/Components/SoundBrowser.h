@@ -1,6 +1,6 @@
 #pragma once
 #include <JuceHeader.h>
-#include "../../Library/SoundLibrary.h"
+#include "Library/SoundLibrary.h"
 
 // ─── SoundBrowser ─────────────────────────────────────────────────────────────
 // Right-side panel (280px wide).
@@ -39,6 +39,7 @@ private:
     juce::ListBox          fileList_;
     juce::TextButton       scanButton_ { "Scan..." };
 
+    std::unique_ptr<juce::FileChooser> fileChooser_;
     std::vector<SoundEntry> visibleEntries_;
 
     void timerCallback() override;

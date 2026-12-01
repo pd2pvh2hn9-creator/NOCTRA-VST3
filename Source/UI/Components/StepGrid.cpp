@@ -1,6 +1,7 @@
 #include "StepGrid.h"
 #include "Core/NoctraProcessor.h"
-#include "../LookAndFeel/NoctraLookAndFeel.h"
+#include "UI/LookAndFeel/NoctraLookAndFeel.h"
+#include "Drums/DrumEngine.h"
 
 const char* StepGrid::kTrackNames[] = {
     "KICK","SNARE","HH CL","HH OP","PERC1","PERC2","PERC3","PERC4" };
@@ -38,7 +39,7 @@ void StepGrid::paint(juce::Graphics& g)
     {
         // Track label
         int y = pad + t * (ch + pad);
-        g.setColour(laf.getTextPrimary().withAlpha(0.7f));
+        g.setColour(NoctraLookAndFeel::Colours::textPrimary.withAlpha(0.7f));
         g.setFont(juce::Font(10.f, juce::Font::bold));
         g.drawText(kTrackNames[t], 2, y, labelW - 4, ch,
                    juce::Justification::centredLeft);
@@ -50,9 +51,9 @@ void StepGrid::paint(juce::Graphics& g)
             bool playH = (s == activeStep_);
 
             juce::Colour bg;
-            if (on && playH)       bg = laf.getAccentColour().brighter(0.5f);
-            else if (on)           bg = laf.getAccentColour();
-            else if (playH)        bg = laf.getAccentColour().withAlpha(0.3f);
+            if (on && playH)       bg = NoctraLookAndFeel::Colours::accent.brighter(0.5f);
+            else if (on)           bg = NoctraLookAndFeel::Colours::accent;
+            else if (playH)        bg = NoctraLookAndFeel::Colours::accent.withAlpha(0.3f);
             else                   bg = juce::Colour(0xFF1E1030);
 
             g.setColour(bg);

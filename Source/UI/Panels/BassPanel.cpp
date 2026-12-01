@@ -1,5 +1,5 @@
 #include "BassPanel.h"
-#include "../../LookAndFeel/NoctraLookAndFeel.h"
+#include "UI/LookAndFeel/NoctraLookAndFeel.h"
 BassPanel::BassPanel(NoctraProcessor& proc) : NoctraPanel(proc, "808/Bass")
 {
     label_.setText("808 / BASS LAB  —  Phase 2", juce::dontSendNotification);

@@ -1,5 +1,5 @@
 #include "MelodyPanel.h"
-#include "../../LookAndFeel/NoctraLookAndFeel.h"
+#include "UI/LookAndFeel/NoctraLookAndFeel.h"
 
 MelodyPanel::MelodyPanel(NoctraProcessor& proc)
     : NoctraPanel(proc, "Melody")

@@ -11,7 +11,7 @@ void SongBuilder::prepare(double sampleRate) noexcept
 }
 
 void SongBuilder::processBlock(double ppqPosition, double bpm,
-                                bool isPlaying, NoctraProcessor* /*proc*/) noexcept
+                                bool isPlaying, NoctraProcessor* proc) noexcept
 {
     if (!isPlaying)
     {
@@ -51,11 +51,14 @@ void SongBuilder::processBlock(double ppqPosition, double bpm,
             if (sectionChanged)
             {
                 // Notify UI via EventBus (message thread safety: post async)
-                juce::MessageManager::callAsync([]()
+                if (proc)
                 {
-                    EventBus::getInstance().publish(
-                        { NoctraEvent::SongBuilderSectionChanged });
-                });
+                    EventBus* bus = &proc->getEventBus();
+                    juce::MessageManager::callAsync([bus]()
+                    {
+                        bus->publish(NoctraEvent::ArrangementChanged);
+                    });
+                }
             }
         }
     }

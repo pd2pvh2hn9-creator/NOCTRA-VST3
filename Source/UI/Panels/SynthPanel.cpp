@@ -1,5 +1,5 @@
 #include "SynthPanel.h"
-#include "../../LookAndFeel/NoctraLookAndFeel.h"
+#include "UI/LookAndFeel/NoctraLookAndFeel.h"
 #include "Core/NoctraProcessor.h"
 #include "Core/ParameterIDs.h"
 
