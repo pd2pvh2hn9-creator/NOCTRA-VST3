@@ -5,6 +5,12 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# MSVC runtime: use dynamic CRT (/MD) for both JUCE and plugin code.
+# Must be set before FetchContent so JUCE targets inherit the same setting.
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL$<$<CONFIG:Debug>:Debug>")
+endif()
+
 # ─── JUCE via FetchContent ────────────────────────────────────────────────────
 include(FetchContent)
 FetchContent_Declare(
@@ -166,7 +172,6 @@ target_include_directories(NOCTRA PRIVATE
 # ─── MSVC specifics ──────────────────────────────────────────────────────────
 if(MSVC)
     target_compile_options(NOCTRA PRIVATE /W3 /WX- /MP /arch:AVX2)
-    set_property(TARGET NOCTRA PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
 # ─── Clang/GCC — platform-aware flags ────────────────────────────────────────
