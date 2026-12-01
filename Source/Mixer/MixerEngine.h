@@ -1,0 +1,41 @@
+#pragma once
+#include <JuceHeader.h>
+#include "MixerChannel.h"
+#include "MasterBus.h"
+#include <array>
+
+class NoctraProcessor;
+
+/**
+ * MixerEngine — 4 stereo channels (Synth, Sampler, Drums, External) + master bus.
+ * Owned by AudioEngine; called after sub-engines produce audio.
+ */
+class MixerEngine
+{
+public:
+    enum ChannelIndex { Synth = 0, Sampler, Drums, External, kNumChannels };
+
+    MixerEngine();
+    ~MixerEngine() = default;
+
+    void prepare(double sampleRate, int blockSize) noexcept;
+
+    /**
+     * Mix all source channels into 'output'.
+     * Each channel in 'sources' maps to ChannelIndex.
+     */
+    void process(std::array<juce::AudioBuffer<float>, kNumChannels>& sources,
+                 juce::AudioBuffer<float>& output,
+                 NoctraProcessor* proc) noexcept;
+
+    MixerChannel& getChannel(int idx)   { return channels_[idx]; }
+    MasterBus&    getMasterBus()         { return master_;        }
+
+private:
+    std::array<MixerChannel, kNumChannels> channels_;
+    MasterBus master_;
+
+    bool anySoloed() const noexcept;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MixerEngine)
+};

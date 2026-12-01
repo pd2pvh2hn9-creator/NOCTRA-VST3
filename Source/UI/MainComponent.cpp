@@ -1,0 +1,101 @@
+#include "MainComponent.h"
+#include "../Core/NoctraProcessor.h"
+#include "LookAndFeel/NoctraLookAndFeel.h"
+#include "Panels/HomePanel.h"
+#include "Panels/SynthPanel.h"
+#include "Panels/DrumsPanel.h"
+#include "Panels/MelodyPanel.h"
+#include "Panels/BassPanel.h"
+#include "Panels/VocalPanel.h"
+#include "Panels/FXPanel.h"
+#include "Panels/ArrangePanel.h"
+#include "Panels/MixPanel.h"
+#include "Panels/BrowserPanel.h"
+
+MainComponent::MainComponent(NoctraProcessor& processor)
+    : processor_(processor),
+      topBar_(processor),
+      transportBar_(processor),
+      soundBrowser_(processor)
+{
+    addAndMakeVisible(topBar_);
+    addAndMakeVisible(navSidebar_);
+    addAndMakeVisible(transportBar_);
+    addAndMakeVisible(soundBrowser_);
+
+    buildPanels();
+
+    navSidebar_.onPageChanged = [this](int page) { showPanel(page); };
+
+    showPanel(NavSidebar::Page::Home);
+}
+
+MainComponent::~MainComponent() = default;
+
+void MainComponent::buildPanels()
+{
+    panels_[NavSidebar::Home]       = std::make_unique<HomePanel>(processor_);
+    panels_[NavSidebar::Instrument] = std::make_unique<SynthPanel>(processor_);
+    panels_[NavSidebar::Drums]      = std::make_unique<DrumsPanel>(processor_);
+    panels_[NavSidebar::Melody]     = std::make_unique<MelodyPanel>(processor_);
+    panels_[NavSidebar::Bass808]    = std::make_unique<BassPanel>(processor_);
+    panels_[NavSidebar::Vocal]      = std::make_unique<VocalPanel>(processor_);
+    panels_[NavSidebar::FX]         = std::make_unique<FXPanel>(processor_);
+    panels_[NavSidebar::Arrange]    = std::make_unique<ArrangePanel>(processor_);
+    panels_[NavSidebar::Mix]        = std::make_unique<MixPanel>(processor_);
+    panels_[NavSidebar::Browser]    = std::make_unique<BrowserPanel>(processor_);
+
+    for (auto& p : panels_)
+    {
+        addChildComponent(*p);
+    }
+}
+
+void MainComponent::showPanel(int pageIndex)
+{
+    if (pageIndex < 0 || pageIndex >= (int)panels_.size()) return;
+
+    if (panels_[currentPage_])
+    {
+        panels_[currentPage_]->panelBecameHidden();
+        panels_[currentPage_]->setVisible(false);
+    }
+
+    currentPage_ = pageIndex;
+    navSidebar_.setActivePage(pageIndex);
+
+    if (panels_[currentPage_])
+    {
+        panels_[currentPage_]->setVisible(true);
+        panels_[currentPage_]->panelBecameVisible();
+    }
+
+    resized(); // recalculate panel bounds
+}
+
+void MainComponent::paint(juce::Graphics& g)
+{
+    g.fillAll(NoctraLookAndFeel::Colours::background);
+}
+
+void MainComponent::resized()
+{
+    const int W  = getWidth();
+    const int H  = getHeight();
+    const int topH   = TopBar::kHeight;
+    const int botH   = TransportBar::kHeight;
+    const int navW   = NavSidebar::kWidth;
+    const int brwW   = kBrowserWidth;
+
+    // Fixed bars
+    topBar_       .setBounds(0,         0,       W,         topH);
+    navSidebar_   .setBounds(0,         topH,    navW,      H - topH - botH);
+    transportBar_ .setBounds(0,         H - botH, W,        botH);
+    soundBrowser_ .setBounds(W - brwW,  topH,    brwW,      H - topH - botH);
+
+    // Central panel area
+    juce::Rectangle<int> panelArea(navW, topH, W - navW - brwW, H - topH - botH);
+
+    for (auto& p : panels_)
+        if (p) p->setBounds(panelArea);
+}

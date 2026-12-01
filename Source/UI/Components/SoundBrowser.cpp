@@ -1,0 +1,142 @@
+#include "SoundBrowser.h"
+#include "../../Core/NoctraProcessor.h"
+#include "../LookAndFeel/NoctraLookAndFeel.h"
+
+SoundBrowser::SoundBrowser(NoctraProcessor& processor)
+    : processor_(processor),
+      library_(processor.getSoundLibrary())
+{
+    // Search box
+    searchBox_.setTextToShowWhenEmpty("Search...", juce::Colours::grey);
+    searchBox_.onTextChange = [this]() { updateFilter(); };
+    addAndMakeVisible(searchBox_);
+
+    // Category filter
+    static const char* const kCategories[] = {
+        "Kicks","Snares","Hi-Hats","Percussion","808 & Bass",
+        "Loops","Vocals","FX","Synths","Keys","Other"
+    };
+    categoryBox_.addItem("All", 1);
+    for (auto* cat : kCategories)
+        categoryBox_.addItem(cat, categoryBox_.getNumItems() + 1);
+    categoryBox_.setSelectedId(1);
+    categoryBox_.onChange = [this]() { updateFilter(); };
+    addAndMakeVisible(categoryBox_);
+
+    // File list
+    fileList_.setModel(this);
+    fileList_.setRowHeight(22);
+    fileList_.setColour(juce::ListBox::backgroundColourId,
+                        NoctraLookAndFeel::Colours::panelBg);
+    addAndMakeVisible(fileList_);
+
+    // Scan button
+    scanButton_.onClick = [this]() { doScan(); };
+    addAndMakeVisible(scanButton_);
+
+    refreshList();
+    startTimerHz(2);   // Periodic refresh to catch async scan results
+}
+
+SoundBrowser::~SoundBrowser()
+{
+    stopTimer();
+    fileList_.setModel(nullptr);
+}
+
+void SoundBrowser::timerCallback()
+{
+    // No-op — library pushes updates via refreshList(); timer just catches races.
+}
+
+void SoundBrowser::refreshList()
+{
+    updateFilter();
+}
+
+void SoundBrowser::updateFilter()
+{
+    const auto searchText = searchBox_.getText();
+    const int  catId      = categoryBox_.getSelectedId();
+    const auto cat        = (catId <= 1) ? juce::String() : categoryBox_.getText();
+
+    // SoundLibrary::search(text, category) order
+    const auto rawPtrs = library_.search(searchText, cat);
+    visibleEntries_.clear();
+    for (const auto* ep : rawPtrs)
+        if (ep) visibleEntries_.push_back(*ep);
+    fileList_.updateContent();
+    fileList_.repaint();
+}
+
+void SoundBrowser::doScan()
+{
+    juce::FileChooser fc("Select a folder to scan",
+                         juce::File::getSpecialLocation(juce::File::userMusicDirectory));
+
+    if (fc.browseForDirectory())
+    {
+        library_.addScanFolder(fc.getResult());
+        library_.scan();
+        // scan() is synchronous — results available immediately
+        refreshList();
+    }
+}
+
+// ── ListBoxModel ──────────────────────────────────────────────────────────────
+int SoundBrowser::getNumRows()
+{
+    return (int)visibleEntries_.size();
+}
+
+void SoundBrowser::paintListBoxItem(int row, juce::Graphics& g,
+                                    int w, int h, bool selected)
+{
+    if (row < 0 || row >= (int)visibleEntries_.size()) return;
+
+    if (selected)
+        g.fillAll(NoctraLookAndFeel::Colours::accent.withAlpha(0.3f));
+
+    const auto& e = visibleEntries_[row];
+    g.setColour(juce::Colours::white.withAlpha(0.85f));
+    g.setFont(juce::Font(11.0f));
+    g.drawText(e.file.getFileNameWithoutExtension(),
+               6, 0, w - 60, h, juce::Justification::centredLeft);
+
+    // Category tag
+    g.setColour(NoctraLookAndFeel::Colours::accent.withAlpha(0.6f));
+    g.setFont(juce::Font(9.0f));
+    g.drawText(e.category, w - 58, 0, 54, h, juce::Justification::centredRight);
+}
+
+void SoundBrowser::listBoxItemDoubleClicked(int row, const juce::MouseEvent&)
+{
+    if (row < 0 || row >= (int)visibleEntries_.size()) return;
+    // Phase 2: load into focused sampler pad.
+    // For now, log to console so it's verifiable.
+    DBG("SoundBrowser: load " + visibleEntries_[(size_t)row].file.getFullPathName());
+}
+
+// ── Layout ────────────────────────────────────────────────────────────────────
+void SoundBrowser::paint(juce::Graphics& g)
+{
+    g.fillAll(NoctraLookAndFeel::Colours::panelBg.darker(0.2f));
+    g.setColour(NoctraLookAndFeel::Colours::accent.withAlpha(0.3f));
+    g.drawLine(0.0f, 0.0f, 0.0f, (float)getHeight(), 1.0f);
+}
+
+void SoundBrowser::resized()
+{
+    const int margin  = 6;
+    const int ctrlH   = 24;
+    const int btnH    = 24;
+
+    int y = margin;
+    searchBox_  .setBounds(margin, y, getWidth() - 2 * margin, ctrlH);  y += ctrlH + margin;
+    categoryBox_.setBounds(margin, y, getWidth() - 2 * margin, ctrlH);  y += ctrlH + margin;
+    scanButton_ .setBounds(margin, getHeight() - btnH - margin,
+                           getWidth() - 2 * margin, btnH);
+
+    fileList_.setBounds(margin, y, getWidth() - 2 * margin,
+                        getHeight() - y - btnH - margin * 2);
+}

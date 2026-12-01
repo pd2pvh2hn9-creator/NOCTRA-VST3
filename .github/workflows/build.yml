@@ -1,0 +1,89 @@
+name: Build NOCTRA VST3
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Windows (x64)
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Cache JUCE
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: juce-7.0.9-windows-${{ hashFiles('CMakeLists.txt') }}
+          restore-keys: juce-7.0.9-windows-
+      - name: Configure
+        run: >
+          cmake -B build
+          -G "Visual Studio 17 2022"
+          -A x64
+          -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Locate VST3
+        shell: pwsh
+        run: |
+          $vst = Get-ChildItem -Recurse -Filter "NOCTRA.vst3" build | Select-Object -First 1
+          if ($vst) {
+            echo "VST3_PATH=$($vst.FullName)" >> $env:GITHUB_ENV
+          } else {
+            Write-Error "NOCTRA.vst3 not found"
+            exit 1
+          }
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOCTRA-VST3-Windows
+          path: ${{ env.VST3_PATH }}
+          retention-days: 30
+
+  build-macos:
+    name: macOS Universal
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Cache JUCE
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: juce-7.0.9-macos-${{ hashFiles('CMakeLists.txt') }}
+          restore-keys: juce-7.0.9-macos-
+      - name: Configure (Universal Binary)
+        run: >
+          cmake -B build
+          -G Xcode
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Locate artifacts
+        run: |
+          VST3=$(find build -name "NOCTRA.vst3" -type d | head -1)
+          AU=$(find build -name "NOCTRA.component" -type d | head -1)
+          echo "VST3_PATH=$VST3" >> $GITHUB_ENV
+          echo "AU_PATH=$AU"     >> $GITHUB_ENV
+          if [ -z "$VST3" ]; then
+            find build -name "*.vst3" -o -name "*.component" 2>/dev/null
+            exit 1
+          fi
+      - name: Stage artifacts
+        run: |
+          mkdir -p staging
+          cp -R "${{ env.VST3_PATH }}" staging/
+          [ -n "${{ env.AU_PATH }}" ] && cp -R "${{ env.AU_PATH }}" staging/ || true
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOCTRA-VST3-macOS
+          path: staging/
+          retention-days: 30
