@@ -67,7 +67,9 @@ private:
     std::atomic<float> masterPeakL_{ 0.0f };
     std::atomic<float> masterPeakR_{ 0.0f };
 
-    juce::AudioBuffer<float> synthBuf_;
-    juce::AudioBuffer<float> samplerBuf_;
-    juce::AudioBuffer<float> drumBuf_;
+    // ERROR 8a FIX: pre-allocated source buffers (one per mixer channel).
+    // Sized to maxBlockSize in prepare() — no alloc in process().
+    // Index mapping matches MixerEngine::ChannelIndex (Synth=0, Sampler=1, Drums=2, External=3).
+    static constexpr int kNumMixChannels = 4;
+    std::array<juce::AudioBuffer<float>, kNumMixChannels> mixSources_;
 };

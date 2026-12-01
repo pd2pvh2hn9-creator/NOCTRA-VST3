@@ -144,12 +144,21 @@ NoctraProcessor::createParameterLayout()
     addBool (DelaySync,     "Delay Sync",       true);
     addBool (DelayPingPong, "Delay Ping-Pong",  false);
 
-    // ── Master ────────────────────────────────────────────────────────────
+    // ── Master bus ────────────────────────────────────────────────────────
     addFloat(MasterEQLow,  "Master EQ Low",  -12.0f, 12.0f, 0.0f, " dB");
     addFloat(MasterEQMid,  "Master EQ Mid",  -12.0f, 12.0f, 0.0f, " dB");
     addFloat(MasterEQHigh, "Master EQ High", -12.0f, 12.0f, 0.0f, " dB");
     addFloat(MasterLimit,  "Master Limiter",  -6.0f,  0.0f, -0.3f," dB");
     addFloat(MasterWidth,  "Master Width",    0.0f,   2.0f,  1.0f);
+
+    // ── Mixer — per-channel volume / pan ──────────────────────────────────
+    // ERROR 7 FIX: real per-channel params (were wrongly aliased to master/drum params)
+    addFloat("mix_synth_vol",   "Synth Volume",   0.0f, 2.0f, 1.0f);
+    addFloat("mix_synth_pan",   "Synth Pan",     -1.0f, 1.0f, 0.0f);
+    addFloat("mix_sampler_vol", "Sampler Volume", 0.0f, 2.0f, 1.0f);
+    addFloat("mix_sampler_pan", "Sampler Pan",   -1.0f, 1.0f, 0.0f);
+    addFloat("mix_drums_vol",   "Drums Volume",   0.0f, 2.0f, 1.0f);
+    addFloat("mix_drums_pan",   "Drums Pan",     -1.0f, 1.0f, 0.0f);
 
     return { params.begin(), params.end() };
 }
@@ -208,8 +217,12 @@ void NoctraProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         juce::AudioPlayHead::CurrentPositionInfo info;
         if (ph->getCurrentPosition(info))
         {
-            bpm_.store(info.bpm,          std::memory_order_relaxed);
-            playing_.store(info.isPlaying, std::memory_order_relaxed);
+            bpm_.store            (info.bpm,           std::memory_order_relaxed);
+            playing_.store        (info.isPlaying,      std::memory_order_relaxed);
+            positionSeconds_.store(info.timeInSeconds,  std::memory_order_relaxed);
+
+            // ── ERROR 1 FIX: propagate transport to AudioEngine each block ──
+            audioEngine_.setTransportState(info.bpm, info.isPlaying);
 
             // Update song builder (bar-crossing detection, section-change events).
             songBuilder_.processBlock(info.ppqPosition, info.bpm,

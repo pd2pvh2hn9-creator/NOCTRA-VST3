@@ -21,6 +21,18 @@ TransportBar::TransportBar(NoctraProcessor& processor)
     setupBtn(recBtn_,  juce::Colour(0xFF6B0000));
     setupBtn(loopBtn_, C::backgroundLight);
 
+    // ERROR 6 FIX: wire play/stop buttons to the processor
+    playBtn_.onClick = [this]()
+    {
+        isPlaying_ = true;
+        processor_.setPlayingOverride(true);
+    };
+    stopBtn_.onClick = [this]()
+    {
+        isPlaying_ = false;
+        processor_.setPlayingOverride(false);
+    };
+
     startTimerHz(30);
 }
 
@@ -31,8 +43,11 @@ TransportBar::~TransportBar()
 
 void TransportBar::timerCallback()
 {
-    peakL_ = processor_.getAudioEngine().getMasterPeakL();
-    peakR_ = processor_.getAudioEngine().getMasterPeakR();
+    // ERROR 6 FIX: read real values from the processor
+    peakL_       = processor_.getAudioEngine().getMasterPeakL();
+    peakR_       = processor_.getAudioEngine().getMasterPeakR();
+    positionSecs_= processor_.getPositionSeconds();
+    isPlaying_   = processor_.isPlaying();
     repaint();
 }
 
@@ -83,8 +98,14 @@ void TransportBar::drawTimecode(juce::Graphics& g, juce::Rectangle<int> b) const
     g.setColour(C::border);
     g.drawRoundedRectangle(b.toFloat(), 4.0f, 1.0f);
     g.setFont(NoctraLookAndFeel::getDefaultFont(13.0f));
-    g.setColour(C::textPrimary);
-    g.drawText("00:00:00", b, juce::Justification::centred, false);
+    // ERROR 6 FIX: real timecode from positionSecs_
+    const int totalSecs  = (int)positionSecs_;
+    const int minutes    = totalSecs / 60;
+    const int seconds    = totalSecs % 60;
+    const int centis     = (int)((positionSecs_ - (double)totalSecs) * 100.0);
+    const juce::String tc = juce::String::formatted("%02d:%02d:%02d", minutes, seconds, centis);
+    g.setColour(isPlaying_ ? C::accent : C::textPrimary);
+    g.drawText(tc, b, juce::Justification::centred, false);
 }
 
 void TransportBar::drawProgressBar(juce::Graphics& g, juce::Rectangle<int> b) const
@@ -93,13 +114,23 @@ void TransportBar::drawProgressBar(juce::Graphics& g, juce::Rectangle<int> b) co
     g.setColour(juce::Colour(0xFF1E1035));
     g.fillRoundedRectangle(b.toFloat(), 4.0f);
 
-    // Filled portion (simulate a little progress for looks)
-    g.setColour(C::accent.withAlpha(0.5f));
-    g.fillRoundedRectangle((float)b.getX(), (float)b.getY(),
-                            (float)b.getWidth() * 0.72f, (float)b.getHeight(), 4.0f);
+    // ERROR 6 FIX: real progress — position within a 2-bar loop at current BPM
+    const double bpm        = processor_.getBpm();
+    const double barSecs    = (60.0 / bpm) * 4.0;  // 1 bar duration in seconds
+    const double loopSecs   = barSecs * 2.0;        // 2-bar loop window
+    const float  fraction   = (loopSecs > 0.0)
+                                ? (float)std::fmod(positionSecs_, loopSecs) / (float)loopSecs
+                                : 0.0f;
+
+    if (fraction > 0.0f)
+    {
+        g.setColour(C::accent.withAlpha(0.5f));
+        g.fillRoundedRectangle((float)b.getX(), (float)b.getY(),
+                                (float)b.getWidth() * fraction, (float)b.getHeight(), 4.0f);
+    }
 
     // Playhead line
-    int headX = b.getX() + (int)(b.getWidth() * 0.72f);
+    const int headX = b.getX() + (int)((float)b.getWidth() * fraction);
     g.setColour(C::textPrimary);
     g.drawLine((float)headX, (float)b.getY() - 2,
                (float)headX, (float)b.getBottom() + 2, 2.0f);
@@ -123,8 +154,11 @@ void TransportBar::drawLevelMeters(juce::Graphics& g, juce::Rectangle<int> b) co
         C::meterRed, C::meterRed
     };
 
-    // Visual levels (simulate stereo vu)
-    float levels[8] = { 0.9f, 0.75f, 0.85f, 0.65f, 0.4f, 0.3f, 0.1f + peakL_, 0.05f + peakR_ };
+    // ERROR 6 FIX: real stereo VU — L on first 4 bars, R on last 4
+    const float pL = juce::jlimit(0.0f, 1.0f, peakL_);
+    const float pR = juce::jlimit(0.0f, 1.0f, peakR_);
+    float levels[8] = { pL, pL * 0.95f, pL * 0.85f, pL * 0.70f,
+                         pR, pR * 0.95f, pR * 0.85f, pR * 0.70f };
 
     for (int i = 0; i < numBars; ++i)
     {
